@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ปฏิทินน่ำเอี๊ยง &amp; โหราศาสตร์ 4 ศาสตร์ — Nam Eiang Astro Planner</title>
+  <meta name="description" content="เว็บแอพปฏิทินน่ำเอี๊ยงรายวันและรายเดือน ผสานโหราศาสตร์ 4 ศาสตร์ (น่ำเอี๊ยง ปาจื่อ มหาทักษา เลข 7 ตัว 9 ฐาน) สีมงคล เลขนำโชค และคำนวณดิถี ราศี ลัคนา อัตโนมัติ" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- LEFT SIDEBAR (Future-ready App Shell for To-Do / Planner) -->
+    <aside class="sidebar">
+      <div>
+        <div class="brand">
+          <div class="brand-mark">南陽</div>
+          <div>
+            <div class="brand-title">น่ำเอี๊ยง Planner</div>
+            <div class="brand-sub">Astro &amp; Life Calendar</div>
+          </div>
+        </div>
+
+        <nav style="margin-top: 16px;">
+          <div class="nav-section-label">ปฏิทินน่ำเอี๊ยง (MVP)</div>
+          <div class="nav-list">
+            <button id="nav-daily" class="nav-btn active" onclick="App.switchView('daily')">
+              <span>🧧 รายวัน (แผ่นฉีก)</span>
+              <span class="badge-mvp">MVP</span>
+            </button>
+            <button id="nav-monthly" class="nav-btn" onclick="App.switchView('monthly')">
+              <span>🗓️ รายเดือน &amp; หาฤกษ์</span>
+            </button>
+          </div>
+
+          <div class="nav-section-label">เฟสถัดไป (Roadmap)</div>
+          <div class="nav-list">
+            <div class="nav-future"><span>☑️ To-Do List</span><span>Phase 2</span></div>
+            <div class="nav-future"><span>⏱️ Timeblock Planner</span><span>Phase 2</span></div>
+            <div class="nav-future"><span>🔔 แจ้งเตือนวันพระ/วันชง</span><span>Phase 3</span></div>
+          </div>
+        </nav>
+      </div>
+
+      <!-- Auto-Calculated User Birth Profile Card -->
+      <div class="profile-card">
+        <div class="profile-card-head">
+          <span>ดวงเจ้าชะตา</span>
+          <span class="profile-status">● Auto</span>
+        </div>
+        <div id="sidebar-profile-summary" class="profile-lines"></div>
+        <button class="btn" onclick="App.openProfileModal()">⚙️ ตั้งค่าวันเดือนปีเกิด</button>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="workspace">
+
+      <!-- TOP BAR -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="btn btn-icon" onclick="App.stepDate(-1)" title="วันก่อนหน้า (←)">‹</button>
+          <button class="btn" onclick="App.jumpToday()">วันนี้</button>
+          <button class="btn btn-soft-red" onclick="App.jumpNextDrawDay()" title="สลับไปวันที่ 1 หรือ 16 ของเดือน">🍀 งวด 1 / 16</button>
+          <button class="btn btn-icon" onclick="App.stepDate(1)" title="ฉีกไปวันถัดไป (→)">›</button>
+          <input id="topbar-date-picker" class="date-jump-input" type="date" onchange="App.onDatePick(this.value)" aria-label="เลือกวันที่" />
+        </div>
+
+        <div class="topbar-right">
+          <div class="segmented" role="tablist">
+            <button id="tab-view-daily" class="active" onclick="App.switchView('daily')">รายวัน</button>
+            <button id="tab-view-monthly" onclick="App.switchView('monthly')">รายเดือน</button>
+          </div>
+          <button class="btn mobile-only" onclick="App.openProfileModal()">👤 ดวงฉัน</button>
+        </div>
+      </header>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 1: DAILY VIEW (AUTHENTIC NAM EIANG TEAR-OFF SHEET)   -->
+      <!-- ========================================================= -->
+      <main id="view-daily" class="content-wrap">
+        <div class="daily-grid">
+
+          <!-- LEFT: NAM EIANG TEAR-OFF CALENDAR GRAPHIC -->
+          <section class="ne-binder-wrap" aria-label="แผ่นปฏิทินน่ำเอี๊ยงรายวัน">
+            <!-- Red-Gold Metal Header -->
+            <div class="ne-binder-head">
+              <div class="ne-rivet"></div>
+              <div class="ne-binder-title">ปฏิทินโหราศาสตร์ น่ำเอี๊ยง • 南陽通勝</div>
+              <div class="ne-rivet"></div>
+            </div>
+
+            <!-- Tear-Off Paper Sheet -->
+            <div id="ne-sheet" class="ne-paper ne-sheet">
+              <div class="ne-perforation"></div>
+
+              <div class="ne-frame-pad">
+                <div class="ne-inner-frame">
+                  <!-- 4 Chinese Meander Corner Marks -->
+                  <svg class="ne-corner tl" viewBox="0 0 16 16" fill="none"><path d="M1 15V1H15M5 11V5H11" stroke="currentColor" stroke-width="1.6"/></svg>
+                  <svg class="ne-corner tr" viewBox="0 0 16 16" fill="none"><path d="M15 15V1H1M11 11V5H5" stroke="currentColor" stroke-width="1.6"/></svg>
+                  <svg class="ne-corner bl" viewBox="0 0 16 16" fill="none"><path d="M1 1V15H15M5 5V11H11" stroke="currentColor" stroke-width="1.6"/></svg>
+                  <svg class="ne-corner br" viewBox="0 0 16 16" fill="none"><path d="M15 1V15H1M11 5V11H5" stroke="currentColor" stroke-width="1.6"/></svg>
+
+                  <!-- ROW 1: Month & Year -->
+                  <div class="ne-row-month">
+                    <div>
+                      <div id="ne-year-th" class="ne-year-th">พ.ศ. ๒๕๖๙</div>
+                      <div id="ne-month-th" class="ne-month-th">ธันวาคม</div>
+                    </div>
+                    <span id="ne-cn-year-month" class="ne-cn-pill">丙午年 • 十月</span>
+                    <div>
+                      <div id="ne-year-en" class="ne-year-en">2026</div>
+                      <div id="ne-month-en" class="ne-month-en">DECEMBER</div>
+                    </div>
+                  </div>
+
+                  <!-- ROW 2: Weekday Strip -->
+                  <div id="ne-weekday-bar" class="ne-weekday-bar is-blue">
+                    <span id="ne-wd-th">วันอังคาร</span>
+                    <span id="ne-wd-cn">星期二</span>
+                    <span id="ne-wd-en">TUESDAY</span>
+                  </div>
+
+                  <!-- ROW 3: Giant Date Hero -->
+                  <div class="ne-hero">
+                    <!-- Left Wing: Thai Lunar -->
+                    <div class="ne-wing left">
+                      <div id="ne-moon-icon" class="ne-moon">🌔</div>
+                      <div id="ne-thai-phase" class="ne-wing-main">ขึ้น 14 ค่ำ</div>
+                      <div id="ne-thai-month" class="ne-wing-sub">เดือนอ้าย (๑)</div>
+                      <div id="ne-thai-zodiac" class="ne-wing-sub">ปีมะเมีย</div>
+                    </div>
+
+                    <!-- Center: HUGE Date Numeral -->
+                    <div class="ne-center-hero">
+                      <div id="ne-big-number" class="ne-giant-num is-blue">8</div>
+                      <div id="ne-special-pill" class="ne-special-pill">วันฤกษ์ดี</div>
+                    </div>
+
+                    <!-- Right Wing: Chinese Lunar + Red Seal -->
+                    <div class="ne-wing right">
+                      <div id="ne-chop-seal" class="ne-seal">吉</div>
+                      <div id="ne-cn-date" class="ne-wing-main" style="color: var(--ne-red);">十月廿九</div>
+                      <div id="ne-cn-th" class="ne-wing-sub">จีน 10/29</div>
+                      <div id="ne-day-ganzhi" class="ne-wing-main" style="color: var(--ne-blue);">戊午日</div>
+                    </div>
+                  </div>
+
+                  <!-- ROW 3.5: 3-LINE DAILY SUMMARY ON CLEAN WHITE BACKGROUND -->
+                  <div class="ne-summary-white">
+                    <div class="ne-summary-head">
+                      <span class="ne-summary-title">📖 สรุปประจำวัน (4 ศาสตร์)</span>
+                      <span id="ne-summary-profile-tag" class="ne-summary-profile-tag"></span>
+                    </div>
+                    <p id="ne-daily-summary" class="ne-summary-body"></p>
+                  </div>
+
+                  <!-- ROW 4: Do (宜) / Don't (忌) -->
+                  <div class="ne-dodont">
+                    <div class="ne-dodont-col">
+                      <div class="ne-dodont-head" style="color: var(--ne-red);">
+                        <span class="ne-circle-stamp do">宜</span>
+                        <span>เหมาะสำหรับ</span>
+                      </div>
+                      <div id="ne-do-text" style="color: #232730; font-weight: 600;"></div>
+                    </div>
+                    <div class="ne-dodont-col">
+                      <div class="ne-dodont-head" style="color: #1f2430;">
+                        <span class="ne-circle-stamp dont">忌</span>
+                        <span>ควรงดเว้น</span>
+                      </div>
+                      <div id="ne-dont-text" style="color: #4b505c; font-weight: 600;"></div>
+                    </div>
+                  </div>
+
+                  <!-- ROW 5: Clash & Lucky Directions -->
+                  <div class="ne-clash-dirs">
+                    <div class="ne-clash-box">
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:4px; font-weight:800; color:var(--ne-red);">
+                        <span>⚡ ชงประจำวัน</span>
+                        <span id="ne-personal-clash-tag" class="ne-clash-alert hidden">ชงคุณ!</span>
+                      </div>
+                      <div id="ne-clash-text" style="margin-top:4px; font-weight:800;"></div>
+                      <div id="ne-clash-dir" style="color:#5c5346;"></div>
+                    </div>
+                    <div class="ne-dirs-box">
+                      <div style="font-weight:800; color:var(--ne-blue);">🧭 ทิศมงคลน่ำเอี๊ยง</div>
+                      <div class="ne-dirs-grid">
+                        <div>โชคลาภ: <strong id="ne-dir-wealth"></strong></div>
+                        <div>อุปถัมภ์: <strong id="ne-dir-noble"></strong></div>
+                        <div style="grid-column: span 2;">เทพเจ้าความสุข: <strong id="ne-dir-joy"></strong></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- ROW 6: Auspicious Hours -->
+                  <div class="ne-hours-wrap">
+                    <div style="display:flex; align-items:center; justify-content:space-between;">
+                      <span style="font-weight:800; color:var(--ne-red);">🕒 ยามมงคลประจำวัน (12 ชั่วยาม)</span>
+                      <span style="color:#5c5346;">ช่องแดง = ยามดี</span>
+                    </div>
+                    <div id="ne-hours-strip" class="ne-hours-grid"></div>
+                  </div>
+
+                  <!-- ROW 7: Auspicious Colors -->
+                  <div class="ne-colors-wrap">
+                    <div style="display:flex; align-items:center; justify-content:space-between;">
+                      <span style="font-weight:800; color:var(--ne-red);">🎨 สีมงคลประจำวัน<span id="ne-color-day"></span></span>
+                      <span style="color:#7c6a46; font-weight:700;">เสริมดวง / กาลกิณี</span>
+                    </div>
+                    <div id="ne-color-row" class="ne-colors-grid"></div>
+                  </div>
+
+                  <!-- ROW 8: Iconic Nam Eiang Lucky Numbers Footer -->
+                  <div class="ne-lucky-wrap">
+                    <div id="ne-lucky-header" class="ne-lucky-head">
+                      <span>🍀 吉祥數字 • เลขนำโชคน่ำเอี๊ยง</span>
+                      <span id="ne-lucky-badge" class="ne-lucky-badge">เลขมงคลประจำวัน</span>
+                    </div>
+                    <div class="ne-lucky-body">
+                      <div class="ne-lucky-main">
+                        <div id="ne-lucky-digits" class="ne-medallions"></div>
+                        <div class="ne-lucky-pairs-box">
+                          <div style="color:#6d5d43; font-weight:700;">ชุดเลขเด่นท้ายแผ่น</div>
+                          <div id="ne-lucky-pairs" class="ne-lucky-pairs tabular"></div>
+                        </div>
+                      </div>
+                      <div class="ne-lucky-foot">
+                        <span id="ne-lucky-note">อิงกำลังดาวประจำวัน + ฐานน่ำเอี๊ยง</span>
+                        <span>เพื่อความบันเทิง</span>
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+
+            <!-- Tear Controls -->
+            <div class="ne-sheet-controls">
+              <button class="btn" onclick="App.stepDate(-1)">← วันก่อนหน้า</button>
+              <span style="color: var(--muted);">กดปุ่มลูกศร ← → เพื่อฉีกหน้าได้</span>
+              <button class="btn btn-primary" onclick="App.stepDate(1)">ฉีกไปวันถัดไป →</button>
+            </div>
+          </section>
+
+          <!-- RIGHT: 4-SCIENCE SYNTHESIS + 3 ASTROLOGY TABS + PHASE 2 HOOK -->
+          <section class="right-stack">
+
+            <!-- 1. 4-Science Summary Card -->
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">🧭 สรุปดวงประจำวัน (ผสาน 4 ศาสตร์)</h2>
+                  <p class="card-sub">น่ำเอี๊ยง + ปาจื่อ + มหาทักษา + เลข 7 ตัว 9 ฐาน เทียบกับดวงของคุณ</p>
+                </div>
+                <span id="overall-score-pill" class="score-pill good">พลังวันรวม: 85/100</span>
+              </div>
+
+              <div id="synthesis-meters" class="meters-grid"></div>
+
+              <div class="summary-callout">
+                <div style="display:flex; justify-content:space-between; font-size:12px;">
+                  <strong>📖 คำบรรยายสรุปประจำวัน</strong>
+                  <span style="color: var(--muted);">สรุปจาก 4 ศาสตร์</span>
+                </div>
+                <p id="synthesis-tip"></p>
+              </div>
+            </div>
+
+            <!-- 2. Multi-Science Deep Dive Tabs -->
+            <div class="tabs-card">
+              <div class="tabs-bar" role="tablist">
+                <button id="sci-tab-bazi" class="tab-btn active" onclick="App.switchScience('bazi')">☯️ ปาจื่อ (BaZi)</button>
+                <button id="sci-tab-thaksa" class="tab-btn" onclick="App.switchScience('thaksa')">☸️ มหาทักษา</button>
+                <button id="sci-tab-79" class="tab-btn" onclick="App.switchScience('79')">🔢 เลข 7 ตัว 9 ฐาน</button>
+              </div>
+
+              <!-- PANEL 1: BAZI -->
+              <div id="sci-panel-bazi" class="tab-panel">
+                <div class="card-head" style="margin-bottom:6px;">
+                  <div>
+                    <h3 class="card-title">ดวงจีนปาจื่อ 4 เสา (四柱八字)</h3>
+                    <p class="card-sub">เสาปี / เสาเดือน (ตามสารทจีน 24 ฤดู) / เสาวัน / เสายาม + สิบเทพเทียบดิถี</p>
+                  </div>
+                  <span id="bazi-relation-badge" class="score-pill warn"></span>
+                </div>
+
+                <div id="bazi-pillars" class="pillars-grid"></div>
+
+                <div class="elements-box">
+                  <div style="font-size:12.5px; font-weight:800;">สมดุลเบญจธาตุประจำวัน (五行)</div>
+                  <div id="bazi-elements" class="elements-grid"></div>
+                </div>
+
+                <div class="note-dashed">
+                  <div style="font-weight:800; color:var(--text); margin-bottom:3px;">ความสัมพันธ์กับดิถีเจ้าชะตาของคุณ</div>
+                  <div id="bazi-personal-note"></div>
+                </div>
+              </div>
+
+              <!-- PANEL 2: MAHA THAKSA -->
+              <div id="sci-panel-thaksa" class="tab-panel hidden">
+                <div class="card-head" style="margin-bottom:6px;">
+                  <div>
+                    <h3 class="card-title">ผังมหาทักษา 8 ทิศ</h3>
+                    <p id="thaksa-subtitle" class="card-sub"></p>
+                  </div>
+                  <span id="thaksa-today-role" class="score-pill good"></span>
+                </div>
+
+                <div class="thaksa-layout">
+                  <div id="thaksa-grid" class="thaksa-grid"></div>
+                  <div style="display:flex; flex-direction:column; gap:10px; font-size:12.5px;">
+                    <div class="info-box">
+                      <div style="font-weight:800; margin-bottom:4px;">ความหมายภูมิทักษาวันนี้</div>
+                      <div id="thaksa-meaning" style="color:var(--muted);"></div>
+                    </div>
+                    <div class="info-box">
+                      <div style="font-weight:800; margin-bottom:5px;">ทิศและดาวสำคัญประจำดวง</div>
+                      <div id="thaksa-highlights" style="display:flex; flex-direction:column; gap:4px; color:var(--muted);"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- PANEL 3: 7-DIGIT 9-BASE -->
+              <div id="sci-panel-79" class="tab-panel hidden">
+                <div class="card-head" style="margin-bottom:4px;">
+                  <div>
+                    <h3 class="card-title">เลข 7 ตัว 9 ฐาน</h3>
+                    <p class="card-sub">คำนวณฐาน 1–4 และกำลังพระเคราะห์ฐาน 9 ประจำวันเทียบวันเกิด</p>
+                  </div>
+                  <button id="btn-toggle-9base" class="btn" onclick="App.toggleFull9Base()">แสดงครบ 9 ฐาน</button>
+                </div>
+
+                <div class="table-scroll">
+                  <table class="sn-table">
+                    <thead><tr id="seven-nine-head"></tr></thead>
+                    <tbody id="seven-nine-body"></tbody>
+                  </table>
+                </div>
+
+                <div class="two-col-notes">
+                  <div class="info-box">
+                    <div style="font-weight:800; color:var(--success); margin-bottom:4px;">ภพเด่นประจำวัน</div>
+                    <div id="sn-good-house" style="color:var(--muted);"></div>
+                  </div>
+                  <div class="info-box">
+                    <div style="font-weight:800; color:var(--warning); margin-bottom:4px;">ข้อควรระวัง</div>
+                    <div id="sn-warn-house" style="color:var(--muted);"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. Phase 2 Future Hook -->
+            <div class="future-hook">
+              <div>
+                <div style="font-size:12px; font-weight:800; color:var(--muted);">FUTURE MODULE (Phase 2) • To-Do &amp; Planner</div>
+                <div style="font-size:12.5px; color:var(--muted);">พื้นที่เพิ่มรายการงานและจัดตารางเวลาตามฤกษ์ดี + ยามมงคลของแผ่นน่ำเอี๊ยงวันนี้</div>
+              </div>
+              <button class="btn" disabled style="opacity:0.6; cursor:not-allowed;">+ เพิ่มงานวันนี้ (Phase 2)</button>
+            </div>
+
+          </section>
+        </div>
+      </main>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 2: MONTHLY VIEW (NAM EIANG WALL CALENDAR)            -->
+      <!-- ========================================================= -->
+      <main id="view-monthly" class="content-wrap hidden">
+        <!-- Filter & Month Navigation Bar -->
+        <div class="filter-bar">
+          <div class="filter-chips">
+            <span style="font-size:12px; font-weight:700; color:var(--muted); margin-right:4px;">ไฮไลต์วัน:</span>
+            <button id="flt-all" class="chip active" onclick="App.setMonthFilter('all')">ทั้งหมด</button>
+            <button id="flt-good" class="chip" onclick="App.setMonthFilter('good')">⭐ วันมงคล</button>
+            <button id="flt-buddha" class="chip" onclick="App.setMonthFilter('buddha')">🪷 วันพระ</button>
+            <button id="flt-chinese" class="chip" onclick="App.setMonthFilter('chinese')">🏮 วันไหว้/จีน</button>
+            <button id="flt-draw" class="chip" onclick="App.setMonthFilter('draw')">🍀 วันเลขเด่น (1/16)</button>
+            <button id="flt-clash" class="chip" onclick="App.setMonthFilter('clash')">⚠️ วันชงของฉัน</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button class="btn" onclick="App.stepMonth(-1)">‹ เดือนก่อน</button>
+            <button class="btn" onclick="App.stepMonth(1)">เดือนถัดไป ›</button>
+          </div>
+        </div>
+
+        <div class="monthly-grid-layout">
+          <!-- Nam Eiang Hanging Wall Calendar -->
+          <section class="ne-wall-calendar ne-paper">
+            <div class="ne-wall-head">
+              <div>
+                <div id="wall-year-sub" style="font-size:12px; font-weight:700; color:var(--ne-gold-text);">พ.ศ. ๒๕๖๙ • ปีมะเมีย</div>
+                <div id="wall-month-title" style="font-size:20px; font-weight:900; line-height:1.2;">ธันวาคม • DECEMBER 2026</div>
+              </div>
+              <div style="text-align:right;">
+                <div id="wall-cn-month" style="font-size:18px; font-weight:900; color:var(--ne-gold-text); line-height:1;">十二月</div>
+                <div style="font-size:12px; color:rgba(255,231,163,0.9);">ปฏิทินน่ำเอี๊ยง</div>
+              </div>
+            </div>
+
+            <div class="ne-wall-dow">
+              <div style="color:var(--ne-red);">อา. SUN</div>
+              <div style="color:var(--ne-blue);">จ. MON</div>
+              <div style="color:var(--ne-blue);">อ. TUE</div>
+              <div style="color:var(--ne-blue);">พ. WED</div>
+              <div style="color:var(--ne-blue);">พฤ. THU</div>
+              <div style="color:var(--ne-blue);">ศ. FRI</div>
+              <div style="color:var(--ne-red);">ส. SAT</div>
+            </div>
+
+            <div id="month-grid" class="ne-wall-cells"></div>
+
+            <div class="ne-wall-legend">
+              <span><strong style="color:var(--ne-red);">ตัวแดง</strong> = อาทิตย์ / วันหยุด / วันพระ</span>
+              <span>⭐ วันมงคล</span>
+              <span>🪷 วันพระ</span>
+              <span>🏮 วันจีน/ไหว้</span>
+              <span>🍀 วันเลขเด่น (1/16)</span>
+              <span>⚠️ วันชงคุณ</span>
+            </div>
+          </section>
+
+          <!-- Side Quick Preview Card -->
+          <aside class="card">
+            <div class="mp-head">
+              <div id="mp-big-num" class="mp-num-badge tabular">8</div>
+              <div>
+                <div id="mp-date" style="font-size:15px; font-weight:800;"></div>
+                <div id="mp-lunar" style="font-size:12px; color:var(--muted);"></div>
+              </div>
+            </div>
+
+            <div id="mp-tags" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;"></div>
+
+            <div class="summary-callout" style="margin-bottom:12px; padding:10px 12px; font-size:12.5px;">
+              <strong>📖 สรุปประจำวัน</strong>
+              <p id="mp-summary"></p>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:6px; font-size:12.5px; margin-bottom:12px;">
+              <div><strong style="color:var(--success);">宜 เหมาะทำ:</strong> <span id="mp-do" style="color:var(--muted);"></span></div>
+              <div><strong style="color:var(--error);">忌 งดเว้น:</strong> <span id="mp-dont" style="color:var(--muted);"></span></div>
+              <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+                <strong>🎨 สีมงคล:</strong>
+                <span id="mp-colors" style="display:inline-flex; gap:8px;"></span>
+              </div>
+              <div><strong>🍀 เลขนำโชค:</strong> <span id="mp-lucky" style="font-weight:900; color:var(--ne-red); letter-spacing:0.04em;" class="tabular"></span></div>
+            </div>
+
+            <div class="info-box" style="margin-bottom:14px; font-size:12px; display:flex; flex-direction:column; gap:4px;">
+              <strong>สรุป 3 ศาสตร์เสริม</strong>
+              <div id="mp-bazi" style="color:var(--muted);"></div>
+              <div id="mp-thaksa" style="color:var(--muted);"></div>
+              <div id="mp-79" style="color:var(--muted);"></div>
+            </div>
+
+            <button class="btn btn-primary" style="width:100%; padding:10px;" onclick="App.switchView('daily')">
+              เปิดดูแผ่นฉีกน่ำเอี๊ยงวันนี้เต็มใบ →
+            </button>
+          </aside>
+        </div>
+      </main>
+
+    </div>
+  </div>
+
+  <!-- AUTO-CALCULATING BIRTH PROFILE MODAL -->
+  <div id="profile-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 id="modal-title" style="margin:0; font-size:16px; font-weight:800;">ตั้งค่าวันเดือนปีเกิด (คำนวณดวงอัตโนมัติ)</h3>
+          <p style="margin:3px 0 0; font-size:12px; color:var(--muted);">กรอกวัน-เวลา-จังหวัดเกิด แอพจะคำนวณ ดิถีปาจื่อ ราศี และลัคนา ให้อัตโนมัติทันที</p>
+        </div>
+        <button class="btn btn-icon" onclick="App.closeProfileModal()" aria-label="ปิด">✕</button>
+      </div>
+
+      <div class="form-grid-2">
+        <div>
+          <label class="field-label" for="input-birth-date">วันเดือนปีเกิด (ค.ศ.)</label>
+          <input id="input-birth-date" class="field-input" type="date" oninput="App.previewAutoProfile()" />
+        </div>
+        <div>
+          <label class="field-label" for="input-birth-time">
+            <span>เวลาเกิด (24 ชม.)</span>
+            <label style="font-weight:400; color:var(--muted); display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
+              <input id="input-unknown-time" type="checkbox" onchange="App.previewAutoProfile()" />
+              <span>ไม่ทราบเวลา</span>
+            </label>
+          </label>
+          <input id="input-birth-time" class="field-input" type="time" oninput="App.previewAutoProfile()" />
+        </div>
+      </div>
+
+      <div>
+        <label class="field-label" for="input-birth-place">จังหวัด / สถานที่เกิด (ใช้คำนวณลัคนาจากพิกัดจริง)</label>
+        <select id="input-birth-place" class="field-input" onchange="App.previewAutoProfile()"></select>
+      </div>
+
+      <div class="auto-preview-box">
+        <div style="display:flex; justify-content:space-between; font-size:12px;">
+          <strong style="color:var(--ne-red);">✨ ผลคำนวณดวงอัตโนมัติ</strong>
+          <span style="color:var(--muted);">นิรายนะ (ไทย) + ปาจื่อ</span>
+        </div>
+        <div id="modal-auto-preview" class="auto-preview-grid"></div>
+        <div style="font-size:11.5px; color:var(--muted); border-top:1px dashed var(--border-strong); padding-top:8px;">
+          • ตัดวันโหราศาสตร์ไทยที่ 06:00 น. (มหาทักษา) • ตัดปีนักษัตรที่วันลิบชุน (~4 ก.พ.) • คำนวณราศีและลัคนาด้วยอายนางศะลหิรี (Lahiri Sidereal)
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px; border-top:1px solid var(--border); padding-top:12px;">
+        <button class="btn" onclick="App.closeProfileModal()">ยกเลิก</button>
+        <button class="btn btn-primary" onclick="App.saveProfile()">บันทึกและคำนวณดวง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modular Zero-Build Scripts (work on GitHub Pages, HTTP, and offline file://) -->
+  <script src="js/astro-core.js"></script>
+  <script src="js/bazi-engine.js"></script>
+  <script src="js/nam-eiang-engine.js"></script>
+  <script src="js/thaksa-and-79.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
