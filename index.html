@@ -119,14 +119,14 @@
                   </div>
 
                   <!-- ROW 2: Weekday Strip -->
-                  <div id="ne-weekday-bar" class="ne-weekday-bar is-blue">
+                  <div id="ne-weekday-bar" class="ne-weekday-bar theme-weekday">
                     <span id="ne-wd-th">วันอังคาร</span>
                     <span id="ne-wd-cn">星期二</span>
                     <span id="ne-wd-en">TUESDAY</span>
                   </div>
 
                   <!-- ROW 3: Giant Date Hero -->
-                  <div class="ne-hero">
+                  <div id="ne-hero" class="ne-hero theme-weekday">
                     <!-- Left Wing: Thai Lunar -->
                     <div class="ne-wing left">
                       <div id="ne-moon-icon" class="ne-moon">🌔</div>
@@ -137,16 +137,16 @@
 
                     <!-- Center: HUGE Date Numeral -->
                     <div class="ne-center-hero">
-                      <div id="ne-big-number" class="ne-giant-num is-blue">8</div>
+                      <div id="ne-big-number" class="ne-giant-num">8</div>
                       <div id="ne-special-pill" class="ne-special-pill">วันฤกษ์ดี</div>
                     </div>
 
                     <!-- Right Wing: Chinese Lunar + Red Seal -->
                     <div class="ne-wing right">
                       <div id="ne-chop-seal" class="ne-seal">吉</div>
-                      <div id="ne-cn-date" class="ne-wing-main" style="color: var(--ne-red);">十月廿九</div>
+                      <div id="ne-cn-date" class="ne-wing-main">十月廿九</div>
                       <div id="ne-cn-th" class="ne-wing-sub">จีน 10/29</div>
-                      <div id="ne-day-ganzhi" class="ne-wing-main" style="color: var(--ne-blue);">戊午日</div>
+                      <div id="ne-day-ganzhi" class="ne-wing-main">戊午日</div>
                     </div>
                   </div>
 
@@ -381,6 +381,7 @@
             <span style="font-size:12px; font-weight:700; color:var(--muted); margin-right:4px;">ไฮไลต์วัน:</span>
             <button id="flt-all" class="chip active" onclick="App.setMonthFilter('all')">ทั้งหมด</button>
             <button id="flt-good" class="chip" onclick="App.setMonthFilter('good')">⭐ วันมงคล</button>
+            <button id="flt-bad" class="chip" onclick="App.setMonthFilter('bad')">🔵 วันไม่มงคล</button>
             <button id="flt-buddha" class="chip" onclick="App.setMonthFilter('buddha')">🪷 วันพระ</button>
             <button id="flt-chinese" class="chip" onclick="App.setMonthFilter('chinese')">🏮 วันไหว้/จีน</button>
             <button id="flt-draw" class="chip" onclick="App.setMonthFilter('draw')">🍀 วันเลขเด่น (1/16)</button>
@@ -419,12 +420,14 @@
             <div id="month-grid" class="ne-wall-cells"></div>
 
             <div class="ne-wall-legend">
-              <span><strong style="color:var(--ne-red);">ตัวแดง</strong> = อาทิตย์ / วันหยุด / วันพระ</span>
-              <span>⭐ วันมงคล</span>
+              <span class="legend-badge theme-weekday">วันธรรมดา</span>
+              <span class="legend-badge theme-weekend">เสาร์–อาทิตย์</span>
+              <span class="legend-badge theme-auspicious">วันมงคล</span>
+              <span class="legend-badge theme-inauspicious">วันไม่มงคล</span>
               <span>🪷 วันพระ</span>
-              <span>🏮 วันจีน/ไหว้</span>
-              <span>🍀 วันเลขเด่น (1/16)</span>
-              <span>⚠️ วันชงคุณ</span>
+              <span>🏮 วันจีน</span>
+              <span>🍀 1/16</span>
+              <span>⚠️ ชงคุณ</span>
             </div>
           </section>
 
