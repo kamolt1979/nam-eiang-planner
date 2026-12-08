@@ -55,6 +55,23 @@
     profile: C.computeUserProfile(initialBirth)
   };
 
+  function getDayTheme(lunar, ne, thaksa) {
+    // 1. วันไม่มงคล: พื้นน้ำเงิน อักษรสีขาว
+    if (ne.isPersonalClash || thaksa.todayRole === 'กาลกิณี' || ne.officer.tier === 'caution') {
+      return 'inauspicious';
+    }
+    // 2. วันมงคล: พื้นแดง อักษรสีขาว
+    if (ne.officer.tier === 'great' || lunar.isWanPhra || lunar.isChineseSpecial) {
+      return 'auspicious';
+    }
+    // 3. วันเสาร์อาทิตย์ (หรือวันหยุด): พื้นขาว อักษรสีแดง
+    if (ne.wdIdx === 0 || ne.wdIdx === 6 || lunar.isHoliday) {
+      return 'weekend';
+    }
+    // 4. วันธรรมดา: พื้นขาว อักษรสีน้ำเงิน
+    return 'weekday';
+  }
+
   function getDayBundle(y, m, d) {
     const lunar = C.getLunarInfo(y, m, d);
     const nowHour =
@@ -68,7 +85,8 @@
     const synthesis = NE.ThaiAstro.buildDailySynthesis(
       y, m, d, lunar, bazi, ne, thaksa, sevenNine, state.profile
     );
-    return { y, m, d, lunar, bazi, ne, thaksa, sevenNine, synthesis };
+    const dayTheme = getDayTheme(lunar, ne, thaksa);
+    return { y, m, d, lunar, bazi, ne, thaksa, sevenNine, synthesis, dayTheme };
   }
 
   function populateProvinceSelect() {
@@ -89,7 +107,7 @@
   }
 
   function renderDaily(bundle) {
-    const { y, m, d, lunar, bazi, ne, thaksa, sevenNine, synthesis } = bundle;
+    const { y, m, d, lunar, bazi, ne, thaksa, sevenNine, synthesis, dayTheme } = bundle;
     const p = state.profile;
 
     // Topbar date picker sync
@@ -102,14 +120,16 @@
     document.getElementById('ne-year-en').textContent = String(y);
     document.getElementById('ne-month-en').textContent = C.MONTHS_EN[m - 1];
 
-    // Row 2: Weekday bar
+    // Row 2: Weekday bar (matches 4 day visual themes)
     const wdBar = document.getElementById('ne-weekday-bar');
-    wdBar.className = `ne-weekday-bar ${ne.isRedNumber ? 'is-red' : 'is-blue'}`;
+    wdBar.className = `ne-weekday-bar theme-${dayTheme}`;
     document.getElementById('ne-wd-th').textContent = `วัน${ne.wdTh}`;
     document.getElementById('ne-wd-cn').textContent = ne.wdCn;
     document.getElementById('ne-wd-en').textContent = ne.wdEn;
 
-    // Row 3: Giant Date Hero
+    // Row 3: Giant Date Hero (matches 4 day visual themes)
+    const heroEl = document.getElementById('ne-hero');
+    heroEl.className = `ne-hero theme-${dayTheme}`;
     document.getElementById('ne-moon-icon').textContent = lunar.moonIcon;
     document.getElementById('ne-thai-phase').textContent = lunar.phaseLabel;
     document.getElementById('ne-thai-month').textContent = lunar.thaiMonthName;
@@ -117,7 +137,7 @@
 
     const bigNum = document.getElementById('ne-big-number');
     bigNum.textContent = String(d);
-    bigNum.className = `ne-giant-num ${ne.isRedNumber ? 'is-red' : 'is-blue'}`;
+    bigNum.className = 'ne-giant-num';
 
     document.getElementById('ne-special-pill').textContent = lunar.festival || ne.officer.th;
     document.getElementById('ne-chop-seal').textContent = ne.chopChar;
@@ -337,7 +357,7 @@
     const selectedD = state.selectedDate.getDate();
 
     // Filter chip states
-    ['all', 'good', 'buddha', 'chinese', 'draw', 'clash'].forEach((f) => {
+    ['all', 'good', 'bad', 'buddha', 'chinese', 'draw', 'clash'].forEach((f) => {
       document.getElementById(`flt-${f}`).classList.toggle('active', state.monthFilter === f);
     });
 
@@ -360,9 +380,10 @@
       const bundle = getDayBundle(y, m, day);
       if (day === selectedD) selectedBundle = bundle;
 
-      const { lunar, ne } = bundle;
+      const { lunar, ne, dayTheme } = bundle;
       let matches = true;
-      if (state.monthFilter === 'good') matches = ne.isGoodDay;
+      if (state.monthFilter === 'good') matches = dayTheme === 'auspicious';
+      else if (state.monthFilter === 'bad') matches = dayTheme === 'inauspicious';
       else if (state.monthFilter === 'buddha') matches = lunar.isWanPhra;
       else if (state.monthFilter === 'chinese') matches = lunar.isChineseSpecial;
       else if (state.monthFilter === 'draw') matches = ne.isDrawDay;
@@ -373,16 +394,16 @@
       const mainColor = ne.colors.money[0].hex;
 
       cells.push(`
-        <button class="ne-day-cell ${day === selectedD ? 'selected' : ''} ${matches ? '' : 'dimmed'}" onclick="App.selectDayInMonth(${day})">
+        <button class="ne-day-cell theme-${dayTheme} ${day === selectedD ? 'selected' : ''} ${matches ? '' : 'dimmed'}" onclick="App.selectDayInMonth(${day})">
           <div style="display:flex; align-items:flex-start; justify-content:space-between; width:100%;">
-            <span class="ne-cell-num tabular ${ne.isRedNumber ? 'is-red' : 'is-blue'} ${isToday ? 'is-today' : ''}">${day}</span>
-            <span class="swatch-dot" style="background:${mainColor}; margin-top:2px;" title="สีมงคลเด่น"></span>
+            <span class="ne-cell-num tabular ${isToday ? 'is-today' : ''}">${day}</span>
+            <span class="swatch-dot" style="background:${mainColor}; border-color:rgba(255,255,255,0.65); margin-top:2px;" title="สีมงคลเด่น"></span>
           </div>
           <div style="width:100%; margin-top:4px;">
-            <div style="font-size:11.5px; font-weight:700; color:#5c5346; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${lunar.phaseLabel}</div>
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:2px; font-size:11px; color:#8a7c66;">
+            <div class="ne-cell-lunar">${lunar.phaseLabel}</div>
+            <div class="ne-cell-sub">
               <span>${lunar.cnMonth}/${lunar.lunarDay}</span>
-              <span>${ne.isDrawDay ? '🍀' : ''}${lunar.isWanPhra ? '🪷' : ''}${lunar.isChineseSpecial ? '🏮' : ''}${ne.officer.tier === 'great' ? '⭐' : ''}${ne.isPersonalClash ? '⚠️' : ''}</span>
+              <span>${ne.isDrawDay ? '🍀' : ''}${lunar.isWanPhra ? '🪷' : ''}${lunar.isChineseSpecial ? '🏮' : ''}${ne.isPersonalClash ? '⚠️' : ''}</span>
             </div>
           </div>
         </button>`);
@@ -398,10 +419,11 @@
 
     // Render Side Preview for selected day
     if (selectedBundle) {
-      const { d, lunar, bazi, ne, thaksa, sevenNine, synthesis } = selectedBundle;
+      const { d, lunar, bazi, ne, thaksa, sevenNine, synthesis, dayTheme } = selectedBundle;
       const numEl = document.getElementById('mp-big-num');
       numEl.textContent = String(d);
-      numEl.style.color = ne.isRedNumber ? 'var(--ne-red)' : 'var(--ne-blue)';
+      numEl.className = `mp-num-badge tabular theme-${dayTheme}`;
+      numEl.style.color = '';
 
       document.getElementById('mp-date').textContent = `วัน${ne.wdTh}ที่ ${d} ${C.MONTHS_TH[m - 1]} ${y + 543}`;
       document.getElementById('mp-lunar').textContent = `${lunar.phaseLabel} ${lunar.thaiMonthName} • ${lunar.cnShort}`;
