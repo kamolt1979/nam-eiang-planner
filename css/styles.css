@@ -504,23 +504,58 @@ button {
   font-weight: 800;
 }
 
-.ne-weekday-bar.is-red {
-  background: var(--ne-red);
-  color: #fffdf7;
-}
-
-.ne-weekday-bar.is-blue {
-  background: var(--ne-paper-warm);
+.ne-weekday-bar.theme-weekday {
+  background: #ffffff;
   color: var(--ne-blue);
+  border-bottom-color: rgba(22, 58, 112, 0.35);
 }
 
-/* Row 3: Giant Date Hero */
+.ne-weekday-bar.theme-weekend {
+  background: #ffffff;
+  color: var(--ne-red);
+  border-bottom-color: rgba(196, 30, 34, 0.45);
+}
+
+.ne-weekday-bar.theme-auspicious {
+  background: #a5161a;
+  color: #ffffff;
+  border-bottom-color: rgba(255, 255, 255, 0.35);
+}
+
+.ne-weekday-bar.theme-inauspicious {
+  background: #102b54;
+  color: #ffffff;
+  border-bottom-color: rgba(255, 255, 255, 0.3);
+}
+
+/* Row 3: Giant Date Hero (4 Visual Day Themes) */
 .ne-hero {
   display: grid;
   grid-template-columns: 96px 1fr 96px;
   align-items: center;
   border-bottom: 2px solid var(--ne-red);
   padding: 14px 8px;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.ne-hero.theme-weekday {
+  background: #ffffff;
+  color: var(--ne-blue);
+}
+
+.ne-hero.theme-weekend {
+  background: #ffffff;
+  color: var(--ne-red);
+}
+
+.ne-hero.theme-auspicious {
+  background: var(--ne-red);
+  color: #ffffff;
+}
+
+.ne-hero.theme-inauspicious {
+  background: var(--ne-blue);
+  color: #ffffff;
 }
 
 .ne-wing {
@@ -534,33 +569,40 @@ button {
 }
 
 .ne-wing.left {
-  border-right: 1px solid rgba(196, 30, 34, 0.32);
+  border-right: 1px solid currentColor;
+  border-right-color: color-mix(in srgb, currentColor 28%, transparent);
 }
 
 .ne-wing.right {
-  border-left: 1px solid rgba(196, 30, 34, 0.32);
+  border-left: 1px solid currentColor;
+  border-left-color: color-mix(in srgb, currentColor 28%, transparent);
 }
 
 .ne-moon {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 2px solid var(--ne-red);
-  background: #fff8e1;
+  border: 2px solid currentColor;
+  background: rgba(255, 248, 225, 0.9);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 17px;
 }
 
+.ne-hero.theme-auspicious .ne-moon,
+.ne-hero.theme-inauspicious .ne-moon {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.7);
+}
+
 .ne-seal {
   width: 40px;
   height: 40px;
-  border: 2px solid var(--ne-red);
+  border: 2px solid currentColor;
   border-radius: 5px;
-  color: var(--ne-red);
+  color: inherit;
   background: rgba(196, 30, 34, 0.06);
-  box-shadow: inset 0 0 0 1px rgba(196, 30, 34, 0.25);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -569,15 +611,28 @@ button {
   transform: rotate(-4deg);
 }
 
+.ne-hero.theme-weekday .ne-seal {
+  background: rgba(22, 58, 112, 0.06);
+}
+
+.ne-hero.theme-auspicious .ne-seal,
+.ne-hero.theme-inauspicious .ne-seal {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
 .ne-wing-main {
   font-size: 12px;
   font-weight: 800;
   line-height: 1.25;
+  color: inherit;
 }
 
 .ne-wing-sub {
   font-size: 12px;
-  color: #5c5346;
+  color: inherit;
+  opacity: 0.85;
   font-weight: 600;
   line-height: 1.25;
 }
@@ -597,22 +652,28 @@ button {
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
   user-select: none;
-  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.06);
+  color: inherit;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.08);
 }
-
-.ne-giant-num.is-red { color: var(--ne-red); }
-.ne-giant-num.is-blue { color: var(--ne-blue); }
 
 .ne-special-pill {
   margin-top: 8px;
   padding: 3px 10px;
   border-radius: 6px;
-  border: 1px solid var(--ne-red);
-  background: #fff3d6;
-  color: var(--ne-red);
+  border: 1.5px solid currentColor;
+  background: rgba(255, 255, 255, 0.14);
+  color: inherit;
   font-size: 12px;
   font-weight: 800;
   text-align: center;
+}
+
+.ne-hero.theme-weekday .ne-special-pill {
+  background: rgba(22, 58, 112, 0.07);
+}
+
+.ne-hero.theme-weekend .ne-special-pill {
+  background: rgba(196, 30, 34, 0.07);
 }
 
 /* Row 3.5: 3-Line Daily Summary on White Paper */
@@ -1320,12 +1381,13 @@ button {
   padding: 6px 7px;
   border-right: 1px solid rgba(196, 30, 34, 0.25);
   border-bottom: 1px solid rgba(196, 30, 34, 0.25);
-  background: var(--ne-paper);
+  background: #ffffff;
+  color: var(--ne-blue);
   text-align: left;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  transition: background 0.12s ease, opacity 0.15s ease;
+  transition: filter 0.12s ease, opacity 0.15s ease, box-shadow 0.12s ease;
 }
 
 .ne-day-cell:nth-child(7n) {
@@ -1337,28 +1399,71 @@ button {
   cursor: default;
 }
 
+/* 4 Explicit Day Themes on Monthly Cells */
+.ne-day-cell.theme-weekday {
+  background: #ffffff;
+  color: var(--ne-blue);
+}
+
+.ne-day-cell.theme-weekend {
+  background: #ffffff;
+  color: var(--ne-red);
+}
+
+.ne-day-cell.theme-auspicious {
+  background: var(--ne-red);
+  color: #ffffff;
+  border-right-color: rgba(255, 255, 255, 0.28);
+  border-bottom-color: rgba(255, 255, 255, 0.28);
+}
+
+.ne-day-cell.theme-inauspicious {
+  background: var(--ne-blue);
+  color: #ffffff;
+  border-right-color: rgba(255, 255, 255, 0.24);
+  border-bottom-color: rgba(255, 255, 255, 0.24);
+}
+
 .ne-day-cell:not(.blank):hover {
-  background: var(--ne-paper-warm);
+  filter: brightness(0.95);
 }
 
 .ne-day-cell.selected {
-  box-shadow: inset 0 0 0 2.5px var(--ne-red);
-  background: rgba(255, 231, 163, 0.45);
+  box-shadow: inset 0 0 0 3px #f5c542;
 }
 
 .ne-day-cell.dimmed {
-  opacity: 0.25;
+  opacity: 0.22;
 }
 
 .ne-cell-num {
   font-size: 26px;
   font-weight: 900;
   line-height: 1;
+  color: inherit;
 }
 
-.ne-cell-num.is-red { color: var(--ne-red); }
-.ne-cell-num.is-blue { color: var(--ne-blue); }
 .ne-cell-num.is-today { text-decoration: underline; text-underline-offset: 3px; }
+
+.ne-cell-lunar {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: inherit;
+  opacity: 0.9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ne-cell-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  font-size: 11px;
+  color: inherit;
+  opacity: 0.82;
+}
 
 .ne-wall-legend {
   background: var(--ne-paper-warm);
@@ -1366,11 +1471,32 @@ button {
   padding: 8px 12px;
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  align-items: center;
+  gap: 10px 14px;
   font-size: 12px;
   color: #4a3e28;
   font-weight: 600;
 }
+
+.legend-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 800;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+}
+
+.legend-badge.theme-weekday { background: #ffffff; color: var(--ne-blue); border-color: var(--ne-blue); }
+.legend-badge.theme-weekend { background: #ffffff; color: var(--ne-red); border-color: var(--ne-red); }
+.legend-badge.theme-auspicious { background: var(--ne-red); color: #ffffff; border-color: var(--ne-red); }
+.legend-badge.theme-inauspicious { background: var(--ne-blue); color: #ffffff; border-color: var(--ne-blue); }
+
+.mp-num-badge.theme-weekday { background: #ffffff; color: var(--ne-blue); border-color: var(--ne-blue); }
+.mp-num-badge.theme-weekend { background: #ffffff; color: var(--ne-red); border-color: var(--ne-red); }
+.mp-num-badge.theme-auspicious { background: var(--ne-red); color: #ffffff; border-color: var(--ne-red); }
+.mp-num-badge.theme-inauspicious { background: var(--ne-blue); color: #ffffff; border-color: var(--ne-blue); }
 
 .mp-head {
   display: flex;
