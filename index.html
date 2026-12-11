@@ -100,8 +100,11 @@
           <div style="font-size:12px; font-weight:800; margin-bottom:6px;">🧧 ข้อมูลวันเกิด (เพื่อคำนวณดิถีปาจื่อ • ราศี • ลัคนา อัตโนมัติ)</div>
           <div class="form-grid-2">
             <div>
-              <label class="field-label" for="reg-birth-date">วันเดือนปีเกิด (ค.ศ.)</label>
-              <input id="reg-birth-date" name="birthDate" class="field-input" type="date" value="1992-11-28" oninput="DashboardUI.previewRegisterAstro()" />
+              <label class="field-label" for="reg-birth-date">วันเดือนปีเกิด (DD/MM/YYYY)</label>
+              <div class="date-dmy-wrap">
+                <input id="reg-birth-date" name="birthDate" data-native-id="reg-birth-date-native" class="field-input" type="text" inputmode="numeric" maxlength="10" value="28/11/1992" placeholder="DD/MM/YYYY" oninput="NamEiang.Core.maskDMYInput(this); DashboardUI.previewRegisterAstro();" />
+                <label class="date-dmy-trigger" title="เลือกจากปฏิทิน">📅<input id="reg-birth-date-native" type="date" value="1992-11-28" tabindex="-1" onchange="NamEiang.Core.syncFromNativePicker(this, 'reg-birth-date')" /></label>
+              </div>
             </div>
             <div>
               <label class="field-label" for="reg-birth-time">
@@ -213,7 +216,10 @@
           <button class="btn btn-icon" onclick="App.stepDate(-1)" title="วันก่อนหน้า (←)">‹</button>
           <button class="btn" onclick="App.jumpToday()">วันนี้</button>
           <button class="btn btn-icon" onclick="App.stepDate(1)" title="วันถัดไป (→)">›</button>
-          <input id="topbar-date-picker" class="date-jump-input" type="date" onchange="App.onDatePick(this.value)" aria-label="เลือกวันที่" />
+          <div class="date-dmy-wrap topbar-date-wrap">
+            <input id="topbar-date-picker" data-native-id="topbar-date-native" class="date-jump-input tabular" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" oninput="NamEiang.Core.maskDMYInput(this)" onchange="App.onDatePick(this.value)" onkeydown="if(event.key==='Enter'){App.onDatePick(this.value);}" aria-label="เลือกวันที่ (DD/MM/YYYY)" />
+            <label class="date-dmy-trigger" title="เปิดปฏิทินเลือกวัน">📅<input id="topbar-date-native" type="date" tabindex="-1" onchange="NamEiang.Core.syncFromNativePicker(this, 'topbar-date-picker')" /></label>
+          </div>
         </div>
 
         <div class="topbar-right">
@@ -442,8 +448,11 @@
                 </div>
                 <div class="form-grid-2">
                   <div>
-                    <label class="field-label" for="prof-birth-date">วันเดือนปีเกิด (ค.ศ.)</label>
-                    <input id="prof-birth-date" class="field-input" type="date" oninput="DashboardUI.previewProfilePageAstro()" />
+                    <label class="field-label" for="prof-birth-date">วันเดือนปีเกิด (DD/MM/YYYY)</label>
+                    <div class="date-dmy-wrap">
+                      <input id="prof-birth-date" data-native-id="prof-birth-date-native" class="field-input" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" oninput="NamEiang.Core.maskDMYInput(this); DashboardUI.previewProfilePageAstro();" />
+                      <label class="date-dmy-trigger" title="เลือกจากปฏิทิน">📅<input id="prof-birth-date-native" type="date" tabindex="-1" onchange="NamEiang.Core.syncFromNativePicker(this, 'prof-birth-date')" /></label>
+                    </div>
                   </div>
                   <div>
                     <label class="field-label" for="prof-birth-time">
@@ -1152,8 +1161,11 @@
 
       <div class="form-grid-2">
         <div>
-          <label class="field-label" for="input-birth-date">วันเดือนปีเกิด (ค.ศ.)</label>
-          <input id="input-birth-date" class="field-input" type="date" oninput="App.previewAutoProfile()" />
+          <label class="field-label" for="input-birth-date">วันเดือนปีเกิด (DD/MM/YYYY)</label>
+          <div class="date-dmy-wrap">
+            <input id="input-birth-date" data-native-id="input-birth-date-native" class="field-input" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" oninput="NamEiang.Core.maskDMYInput(this); App.previewAutoProfile();" />
+            <label class="date-dmy-trigger" title="เลือกจากปฏิทิน">📅<input id="input-birth-date-native" type="date" tabindex="-1" onchange="NamEiang.Core.syncFromNativePicker(this, 'input-birth-date')" /></label>
+          </div>
         </div>
         <div>
           <label class="field-label" for="input-birth-time">
@@ -1241,8 +1253,11 @@
 
       <div class="form-grid-2">
         <div>
-          <label class="field-label" for="rec-date">วันที่ (Date)</label>
-          <input id="rec-date" class="field-input" type="date" />
+          <label class="field-label" for="rec-date">วันที่ (DD/MM/YYYY)</label>
+          <div class="date-dmy-wrap">
+            <input id="rec-date" data-native-id="rec-date-native" class="field-input" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" oninput="NamEiang.Core.maskDMYInput(this)" />
+            <label class="date-dmy-trigger" title="เลือกจากปฏิทิน">📅<input id="rec-date-native" type="date" tabindex="-1" onchange="NamEiang.Core.syncFromNativePicker(this, 'rec-date')" /></label>
+          </div>
         </div>
         <div>
           <label class="field-label" for="rec-status">สถานะประจำวัน</label>
