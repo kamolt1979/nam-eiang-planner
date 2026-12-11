@@ -936,10 +936,32 @@
       </main><!-- end #view-nameiang -->
 
       <!-- ========================================================= -->
-      <!-- HERO VIEW: MINIMALIST PLANNER & VISUAL TEMPLATE STUDIO    -->
+      <!-- HERO VIEW: MINIMALIST PLANNER (DAY / WEEK / MONTH VIEW)   -->
       <!-- ========================================================= -->
       <main id="view-planner" class="content-wrap gn-dot-canvas hidden" style="flex:1; max-width:none;">
         <div style="max-width:1320px; margin:0 auto;">
+        <!-- Period Display Mode Switcher (Day | Week | Month) -->
+        <section id="planner-period-bar" class="planner-period-bar">
+          <div style="min-width:0;">
+            <div id="planner-period-title" style="font-size:16px; font-weight:900; line-height:1.2;">วันศุกร์ 11/12/2026</div>
+            <div id="planner-period-sub" style="font-size:12px; color:var(--muted); margin-top:2px;">สลับมุมมองรายวัน • รายสัปดาห์ • รายเดือนได้ทันที</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <div class="segmented" role="tablist" aria-label="มุมมองช่วงเวลา Planner">
+              <button id="planner-mode-day" type="button" class="active" onclick="App.switchPlannerMode('day')">📅 Day</button>
+              <button id="planner-mode-week" type="button" onclick="App.switchPlannerMode('week')">📆 Week</button>
+              <button id="planner-mode-month" type="button" onclick="App.switchPlannerMode('month')">🗓️ Month</button>
+            </div>
+            <div style="display:inline-flex; align-items:center; gap:4px;">
+              <button class="btn btn-icon" onclick="App.stepPlannerPeriod(-1)" title="ช่วงเวลาก่อนหน้า">‹</button>
+              <button class="btn" onclick="App.jumpToday()">วันนี้</button>
+              <button class="btn btn-icon" onclick="App.stepPlannerPeriod(1)" title="ช่วงเวลาถัดไป">›</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- PANEL 1: DAY VIEW (Short Brief + Template Studio + Bento/Kanban/GoodNotes) -->
+        <div id="planner-panel-day">
         <!-- 3-Day Short Brief Context Strip (Yesterday | Selected Day | Tomorrow) -->
         <section id="planner-3day-strip" class="three-day-strip" aria-label="สรุปย่อเมื่อวาน วันนี้ และพรุ่งนี้"></section>
 
@@ -983,6 +1005,34 @@
 
         <!-- Dynamic Canvas Root (Morphs between Bento Grid, Trello Kanban Board, GoodNotes 2-Page Sheet!) -->
         <section id="planner-bento-grid" aria-label="พื้นที่ทำงานของ Planner"></section>
+        </div><!-- end #planner-panel-day -->
+
+        <!-- PANEL 2: WEEK VIEW (7-Day Interactive Board with Drag-Drop Rescheduling) -->
+        <div id="planner-panel-week" class="hidden">
+          <section id="planner-week-summary" class="kpi-grid" style="margin-bottom:14px;"></section>
+          <section id="planner-week-board" class="week-board-grid" aria-label="ตารางแผนงานรายสัปดาห์"></section>
+        </div><!-- end #planner-panel-week -->
+
+        <!-- PANEL 3: MONTH VIEW (Interactive Planner Monthly Grid + Day Detail Drawer) -->
+        <div id="planner-panel-month" class="hidden">
+          <section id="planner-month-summary" class="kpi-grid" style="margin-bottom:14px;"></section>
+          <section id="planner-month-layout" class="planner-month-layout" aria-label="ปฏิทินแผนงานรายเดือน">
+            <div class="planner-month-cal">
+              <div class="planner-month-dow">
+                <div style="color:var(--ne-red);">อา. SUN</div>
+                <div>จ. MON</div>
+                <div>อ. TUE</div>
+                <div>พ. WED</div>
+                <div>พฤ. THU</div>
+                <div>ศ. FRI</div>
+                <div style="color:var(--ne-red);">ส. SAT</div>
+              </div>
+              <div id="planner-month-cells" class="planner-month-cells"></div>
+            </div>
+            <aside id="planner-month-side" class="card" style="display:flex; flex-direction:column; gap:12px;"></aside>
+          </section>
+        </div><!-- end #planner-panel-month -->
+
         </div>
       </main>
 
