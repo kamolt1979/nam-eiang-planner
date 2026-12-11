@@ -8,6 +8,53 @@
   const NE = global.NamEiang;
   const C = NE.Core;
   const STORAGE_KEY = 'nam_eiang_user_birth_input_v1';
+  const THEME_KEY = 'planora_theme_v1';
+
+  function escHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getTheme() {
+    const attr = document.documentElement.getAttribute('data-theme');
+    if (attr === 'dark' || attr === 'light') return attr;
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'dark' || saved === 'light') return saved;
+    } catch (_) {}
+    if (global.matchMedia && global.matchMedia('(prefers-color-scheme: dark)').matches) {
+      return 'dark';
+    }
+    return 'light';
+  }
+
+  function applyTheme(theme, persist) {
+    const normalized = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', normalized);
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_KEY, normalized);
+      } catch (_) {}
+    }
+    const isDark = normalized === 'dark';
+    ['btn-theme-toggle', 'btn-auth-theme-toggle'].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      const iconEl = btn.querySelector('.theme-icon');
+      const labelEl = btn.querySelector('.theme-label-text');
+      if (iconEl) iconEl.textContent = isDark ? '☀️' : '🌙';
+      if (labelEl) labelEl.textContent = isDark ? 'Light' : 'Dark';
+      btn.setAttribute('title', isDark ? 'สลับเป็นธีมสว่าง (Light)' : 'สลับเป็นธีมมืด (Dark)');
+    });
+    const menuBadge = document.getElementById('user-menu-theme-badge');
+    if (menuBadge) {
+      menuBadge.textContent = isDark ? '🌙 Dark' : '☀️ Light';
+    }
+  }
 
   function pad2(n) {
     return String(n).padStart(2, '0');
@@ -114,10 +161,10 @@
     const u = NE.Auth && NE.Auth.getCurrentUser();
     const userHead = u
       ? `<div style="display:flex; align-items:center; gap:8px; margin-bottom:6px; padding-bottom:6px; border-bottom:1px solid var(--border);">
-           <div class="avatar-circle" style="width:28px; height:28px; font-size:14px; background:${u.avatarColor || '#2563eb'};">${u.avatar || '🙂'}</div>
+           <div class="avatar-circle" style="width:28px; height:28px; font-size:14px; background:${escHtml(u.avatarColor || '#2563eb')};">${escHtml(u.avatar || '🙂')}</div>
            <div style="min-width:0;">
-             <div style="font-weight:800; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${u.displayName}</div>
-             <div style="font-size:11px; color:var(--muted);">@${u.username}</div>
+             <div style="font-weight:800; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escHtml(u.displayName)}</div>
+             <div style="font-size:11px; color:var(--muted);">@${escHtml(u.username)}</div>
            </div>
          </div>`
       : '';
@@ -128,6 +175,32 @@
       <div>ราศี: <strong>ราศี${p.rasi}</strong> <span>${p.rasiDeg}</span></div>
       <div>ลัคนา: <strong class="accent">${p.unknownTime ? 'ไม่ระบุเวลา' : 'ราศี' + p.lakhana}</strong> <span>${p.lakhanaDeg}</span></div>
     `;
+
+    // Sync Topbar Logged-In User Pill & Account Dropdown Menu
+    if (u) {
+      const avEl = document.getElementById('topbar-user-avatar');
+      const nameEl = document.getElementById('topbar-user-name');
+      const handleEl = document.getElementById('topbar-user-handle');
+      const menuHead = document.getElementById('user-menu-header');
+      if (avEl) {
+        avEl.textContent = u.avatar || '🙂';
+        avEl.style.background = u.avatarColor || '#2563eb';
+      }
+      if (nameEl) nameEl.textContent = u.displayName || u.username;
+      if (handleEl) handleEl.textContent = '@' + u.username;
+      if (menuHead) {
+        menuHead.innerHTML = `
+          <span class="user-avatar-badge">
+            <span class="avatar-circle" style="width:40px; height:40px; font-size:20px; background:${escHtml(u.avatarColor || '#2563eb')};">${escHtml(u.avatar || '🙂')}</span>
+            <span class="user-online-dot"></span>
+          </span>
+          <div style="min-width:0; flex:1;">
+            <div style="font-weight:800; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escHtml(u.displayName || u.username)}</div>
+            <div style="font-size:11.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">@${escHtml(u.username)}${u.email ? ' • ' + escHtml(u.email) : ''}</div>
+            <div style="font-size:11px; color:var(--success); font-weight:700; margin-top:2px;">● กำลังเข้าสู่ระบบ • ราศี${p.rasi}</div>
+          </div>`;
+      }
+    }
   }
 
   function renderDaily(bundle) {
@@ -881,7 +954,42 @@
       renderBellAndBanner();
     },
 
+    toggleTheme() {
+      const next = getTheme() === 'dark' ? 'light' : 'dark';
+      applyTheme(next, true);
+      showToast(
+        next === 'dark' ? '🌙 เปิดธีมมืด (Dark Mode)' : '☀️ เปิดธีมสว่าง (Light Mode)',
+        'บันทึกธีมเรียบร้อยแล้ว',
+        'สามารถสลับกลับได้ทุกเมื่อจากปุ่มด้านบนขวา',
+        'tone-blue'
+      );
+    },
+
+    toggleUserMenu() {
+      const pop = document.getElementById('user-menu-popover');
+      const btn = document.getElementById('btn-user-menu-trigger');
+      if (!pop) return;
+      App.closeBellPopover();
+      const willOpen = pop.classList.contains('hidden');
+      pop.classList.toggle('hidden', !willOpen);
+      if (btn) {
+        btn.classList.toggle('open', willOpen);
+        btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      }
+    },
+
+    closeUserMenu() {
+      const pop = document.getElementById('user-menu-popover');
+      const btn = document.getElementById('btn-user-menu-trigger');
+      if (pop) pop.classList.add('hidden');
+      if (btn) {
+        btn.classList.remove('open');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    },
+
     toggleBellPopover() {
+      App.closeUserMenu();
       document.getElementById('bell-popover').classList.toggle('hidden');
     },
 
@@ -1170,12 +1278,17 @@
 
   global.App = App;
 
-  // Close bell popover when clicking outside
+  // Close bell popover & user menu popover when clicking outside
   document.addEventListener('click', (e) => {
     const wrap = document.querySelector('.bell-wrap');
     const pop = document.getElementById('bell-popover');
     if (wrap && pop && !pop.classList.contains('hidden') && !wrap.contains(e.target)) {
       pop.classList.add('hidden');
+    }
+    const userWrap = document.getElementById('user-menu-wrap');
+    const userPop = document.getElementById('user-menu-popover');
+    if (userWrap && userPop && !userPop.classList.contains('hidden') && !userWrap.contains(e.target)) {
+      App.closeUserMenu();
     }
   });
 
@@ -1191,6 +1304,7 @@
     }
     if (e.key === 'Escape') {
       App.closeBellPopover();
+      App.closeUserMenu();
       if (global.PlannerUI) {
         global.PlannerUI.closeSaveTemplateModal();
         global.PlannerUI.closeWeeklyReview();
@@ -1208,6 +1322,7 @@
   });
 
   // Init
+  applyTheme(getTheme(), false);
   populateProvinceSelect();
   if (global.DashboardUI) {
     global.DashboardUI.renderAuthGate();
