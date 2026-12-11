@@ -2774,8 +2774,41 @@ button {
 }
 
 /* ========================================================= */
-/* TOPBAR THEME TOGGLE & LOGGED-IN USER ACCOUNT MENU         */
+/* TOPBAR THEME TOGGLE, CLOUD SYNC & USER ACCOUNT MENU       */
 /* ========================================================= */
+.cloud-sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--muted);
+  transition: all 0.14s ease;
+}
+
+.cloud-sync-pill:hover {
+  border-color: var(--accent);
+}
+
+.cloud-sync-pill.sync-ok {
+  border-color: rgba(21, 128, 61, 0.35);
+  color: var(--success);
+}
+
+.cloud-sync-pill.sync-busy {
+  border-color: rgba(37, 99, 235, 0.4);
+  color: var(--accent);
+}
+
+.cloud-sync-pill.sync-err {
+  border-color: rgba(220, 38, 38, 0.45);
+  color: var(--error);
+}
+
 .theme-toggle-btn {
   display: inline-flex;
   align-items: center;
@@ -2931,7 +2964,8 @@ button {
 
 @media (max-width: 640px) {
   .user-pill-handle,
-  .theme-label-text {
+  .theme-label-text,
+  .sync-label-text {
     display: none;
   }
   .user-pill-meta {
