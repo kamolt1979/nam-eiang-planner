@@ -18,6 +18,10 @@
   }
 
   function loadBirthInput() {
+    const authUser = NE.Auth && NE.Auth.getCurrentUser();
+    if (authUser && authUser.birth && authUser.birth.birthDate) {
+      return authUser.birth;
+    }
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -36,6 +40,10 @@
   }
 
   function saveBirthInput(input) {
+    if (NE.Auth && NE.Auth.getCurrentUser()) {
+      NE.Auth.updateProfile({ birth: input });
+      return;
+    }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(input));
     } catch (_) {
@@ -47,7 +55,7 @@
   const initialBirth = loadBirthInput();
 
   const state = {
-    view: 'planner', // 'planner' | 'nameiang' | 'alerts' (Planner-first default!)
+    view: 'dashboard', // 'dashboard' | 'planner' | 'records' | 'nameiang' | 'alerts' | 'profile'
     neSubView: 'daily', // 'daily' | 'monthly' inside Nam Eiang module
     science: 'bazi', // 'bazi' | 'thaksa' | '79'
     alertTab: 'timeline', // 'timeline' | 'settings' | 'export'
@@ -103,7 +111,18 @@
 
   function renderProfileSummary() {
     const p = state.profile;
+    const u = NE.Auth && NE.Auth.getCurrentUser();
+    const userHead = u
+      ? `<div style="display:flex; align-items:center; gap:8px; margin-bottom:6px; padding-bottom:6px; border-bottom:1px solid var(--border);">
+           <div class="avatar-circle" style="width:28px; height:28px; font-size:14px; background:${u.avatarColor || '#2563eb'};">${u.avatar || '🙂'}</div>
+           <div style="min-width:0;">
+             <div style="font-weight:800; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${u.displayName}</div>
+             <div style="font-size:11px; color:var(--muted);">@${u.username}</div>
+           </div>
+         </div>`
+      : '';
     document.getElementById('sidebar-profile-summary').innerHTML = `
+      ${userHead}
       <div>วันเกิด: <strong>วัน${p.birthDay} • ปี${p.zodiac}</strong></div>
       <div>ดิถีปาจื่อ: <strong class="accent">${p.dayMaster}</strong></div>
       <div>ราศี: <strong>ราศี${p.rasi}</strong> <span>${p.rasiDeg}</span></div>
@@ -713,6 +732,19 @@
     renderDaily(bundle);
     if (global.PlannerUI) {
       global.PlannerUI.syncBadges();
+      const recBadge = document.getElementById('sidebar-records-badge');
+      if (recBadge && NE.Planner) {
+        recBadge.textContent = String(NE.Planner.listDailyRecords(global.PlannerUI.getData()).length);
+      }
+    }
+    if (state.view === 'dashboard' && global.DashboardUI) {
+      global.DashboardUI.renderDashboard();
+    }
+    if (state.view === 'records' && global.DashboardUI) {
+      global.DashboardUI.renderRecordsView();
+    }
+    if (state.view === 'profile' && global.DashboardUI) {
+      global.DashboardUI.renderProfilePage();
     }
     if (state.view === 'nameiang' && state.neSubView === 'monthly') {
       renderMonthly();
@@ -745,7 +777,29 @@
       return state.profile;
     },
 
+    renderAll,
+
     showToast,
+
+    onAuthSessionChanged() {
+      state.profile = C.computeUserProfile(loadBirthInput());
+      state.alertPrefs = NE.Alerts.loadPrefs();
+      if (global.PlannerUI && global.PlannerUI.reloadUser) {
+        global.PlannerUI.reloadUser();
+      }
+      if (global.DashboardUI) {
+        global.DashboardUI.renderAuthGate();
+      }
+      if (NE.Auth && NE.Auth.getCurrentUser()) {
+        App.switchView('dashboard');
+        renderAll();
+      }
+    },
+
+    onProfileUpdated() {
+      state.profile = C.computeUserProfile(loadBirthInput());
+      renderAll();
+    },
 
     switchView(view) {
       // Backward compatibility if anything requests 'daily' or 'monthly' directly
@@ -754,7 +808,7 @@
         view = 'nameiang';
       }
       state.view = view;
-      ['planner', 'nameiang', 'alerts'].forEach((v) => {
+      ['dashboard', 'planner', 'records', 'nameiang', 'alerts', 'profile'].forEach((v) => {
         const viewEl = document.getElementById(`view-${v}`);
         const tabEl = document.getElementById(`tab-view-${v}`);
         const navEl = document.getElementById(`nav-${v}`);
@@ -762,6 +816,9 @@
         if (tabEl) tabEl.classList.toggle('active', view === v);
         if (navEl) navEl.classList.toggle('active', view === v);
       });
+      if (view === 'dashboard' && global.DashboardUI) global.DashboardUI.renderDashboard();
+      if (view === 'records' && global.DashboardUI) global.DashboardUI.renderRecordsView();
+      if (view === 'profile' && global.DashboardUI) global.DashboardUI.renderProfilePage();
       if (view === 'nameiang') {
         App.switchNamEiangSub(state.neSubView);
       }
@@ -1124,6 +1181,9 @@
 
   // Keyboard arrow navigation for tearing daily sheets
   document.addEventListener('keydown', (e) => {
+    const authGate = document.getElementById('auth-screen');
+    if (authGate && !authGate.classList.contains('hidden')) return;
+
     const modalOpen = !document.getElementById('profile-modal').classList.contains('hidden');
     if (modalOpen) {
       if (e.key === 'Escape') App.closeProfileModal();
@@ -1135,16 +1195,25 @@
         global.PlannerUI.closeSaveTemplateModal();
         global.PlannerUI.closeWeeklyReview();
       }
+      if (global.DashboardUI) {
+        global.DashboardUI.closeRecordModal();
+      }
       return;
     }
     const tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-    if (state.view === 'alerts') return;
+    if (state.view === 'alerts' || state.view === 'records' || state.view === 'profile') return;
     if (e.key === 'ArrowLeft') App.stepDate(-1);
     if (e.key === 'ArrowRight') App.stepDate(1);
   });
 
   // Init
   populateProvinceSelect();
-  renderAll();
+  if (global.DashboardUI) {
+    global.DashboardUI.renderAuthGate();
+  }
+  if (NE.Auth && NE.Auth.getCurrentUser()) {
+    App.switchView('dashboard');
+    renderAll();
+  }
 })(window);

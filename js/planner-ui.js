@@ -963,6 +963,21 @@
 
     syncBadges,
 
+    getData() {
+      return data;
+    },
+
+    reloadUser() {
+      data = P.loadData();
+      tplState = P.loadTemplateState();
+      editMode = false;
+      taskFilter = 'all';
+      clearInterval(pomo.intervalId);
+      pomo.running = false;
+      pomo.secondsLeft = 25 * 60;
+      syncBadges();
+    },
+
     // Template Studio Controls
     selectTemplate(tplId) {
       tplState.activeTemplateId = tplId;

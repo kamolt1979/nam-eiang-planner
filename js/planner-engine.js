@@ -337,13 +337,28 @@
       },
       dailyMeta: {
         [todayIso]: {
+          title: 'วันเริ่มต้นวางแผนประจำสัปดาห์',
+          status: 'in_progress',
           water: 3,
           mood: 'good',
           energy: 4,
-          notes: '',
-          gratitude: '',
-          pomodoroCount: 0,
-          shutdownDone: false
+          notes: 'โฟกัสงานสำคัญ 3 อย่างหลักก่อนช่วงบ่าย',
+          gratitude: 'เริ่มต้นวันใหม่ด้วยความสดชื่น',
+          pomodoroCount: 1,
+          shutdownDone: false,
+          updatedAt: new Date().toISOString()
+        },
+        [yestIso]: {
+          title: 'เคลียร์งานค้างและเตรียมแผน',
+          status: 'completed',
+          water: 6,
+          mood: 'great',
+          energy: 4,
+          notes: 'สรุปภาพรวมงานได้ตามแผน',
+          gratitude: 'ทีมงานช่วยกันปิดงานได้ไว',
+          pomodoroCount: 3,
+          shutdownDone: true,
+          updatedAt: new Date().toISOString()
         }
       },
       countdowns: [
@@ -352,9 +367,16 @@
     };
   }
 
+  function scopedKey(suffix) {
+    if (NE.Auth && NE.Auth.getUserStorageKey) {
+      return NE.Auth.getUserStorageKey(suffix);
+    }
+    return suffix;
+  }
+
   function loadData() {
     try {
-      const raw = localStorage.getItem(DATA_KEY);
+      const raw = localStorage.getItem(scopedKey(DATA_KEY));
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.tasks)) {
@@ -376,7 +398,7 @@
 
   function saveData(data) {
     try {
-      localStorage.setItem(DATA_KEY, JSON.stringify(data));
+      localStorage.setItem(scopedKey(DATA_KEY), JSON.stringify(data));
     } catch (_) {
       // ignore
     }
@@ -388,7 +410,7 @@
 
   function loadTemplateState() {
     try {
-      const raw = localStorage.getItem(TPL_KEY);
+      const raw = localStorage.getItem(scopedKey(TPL_KEY));
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.templates) && parsed.templates.length) {
@@ -406,7 +428,7 @@
 
   function saveTemplateState(tplState) {
     try {
-      localStorage.setItem(TPL_KEY, JSON.stringify(tplState));
+      localStorage.setItem(scopedKey(TPL_KEY), JSON.stringify(tplState));
     } catch (_) {
       // ignore
     }
@@ -415,13 +437,16 @@
   function getDailyMeta(data, dateIso) {
     if (!data.dailyMeta[dateIso]) {
       data.dailyMeta[dateIso] = {
+        title: '',
+        status: 'in_progress',
         water: 0,
         mood: '',
         energy: 3,
         notes: '',
         gratitude: '',
         pomodoroCount: 0,
-        shutdownDone: false
+        shutdownDone: false,
+        updatedAt: new Date().toISOString()
       };
     }
     return data.dailyMeta[dateIso];
@@ -605,6 +630,155 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  /* ---------- DAILY PLANNER RECORD CRUD & DASHBOARD ANALYTICS ---------- */
+  function listDailyRecords(data) {
+    const dateSet = new Set();
+    Object.keys(data.dailyMeta || {}).forEach((iso) => dateSet.add(iso));
+    (data.tasks || []).forEach((t) => {
+      if (t.dateIso) dateSet.add(t.dateIso);
+    });
+
+    return Array.from(dateSet)
+      .sort((a, b) => (a < b ? 1 : -1)) // newest first
+      .map((dateIso) => {
+        const meta = (data.dailyMeta && data.dailyMeta[dateIso]) || {};
+        const stats = getDateStats(data, dateIso);
+        const tasks = getTasksForDate(data, dateIso);
+        let status = meta.status || (stats.total > 0 && stats.done === stats.total ? 'completed' : 'in_progress');
+        if (meta.shutdownDone && status === 'in_progress') status = 'completed';
+        return {
+          dateIso,
+          title: meta.title || (tasks[0] ? tasks[0].title : 'บันทึกประจำวัน'),
+          status,
+          mood: meta.mood || '',
+          energy: meta.energy || 3,
+          water: meta.water || 0,
+          notes: meta.notes || '',
+          gratitude: meta.gratitude || '',
+          pomodoroCount: meta.pomodoroCount || 0,
+          shutdownDone: Boolean(meta.shutdownDone),
+          updatedAt: meta.updatedAt || '',
+          stats,
+          tasks
+        };
+      });
+  }
+
+  function upsertDailyRecord(data, dateIso, fields) {
+    if (!dateIso) return null;
+    const meta = getDailyMeta(data, dateIso);
+    if (fields.title !== undefined) meta.title = String(fields.title).trim();
+    if (fields.status !== undefined) meta.status = fields.status;
+    if (fields.mood !== undefined) meta.mood = fields.mood;
+    if (fields.energy !== undefined) meta.energy = Number(fields.energy) || 3;
+    if (fields.water !== undefined) meta.water = Math.max(0, Math.min(8, Number(fields.water) || 0));
+    if (fields.notes !== undefined) meta.notes = String(fields.notes);
+    if (fields.gratitude !== undefined) meta.gratitude = String(fields.gratitude);
+    if (fields.shutdownDone !== undefined) meta.shutdownDone = Boolean(fields.shutdownDone);
+    meta.updatedAt = new Date().toISOString();
+
+    if (Array.isArray(fields.newTasks)) {
+      fields.newTasks.forEach((nt) => {
+        const title = String(nt.title || '').trim();
+        if (!title) return;
+        data.tasks.push({
+          id: uid('t'),
+          title,
+          dateIso,
+          done: Boolean(nt.done),
+          kanbanCol: nt.done ? 'done' : 'today',
+          priority: nt.priority || 'P2',
+          tag: nt.tag || 'งาน',
+          quadrant: nt.priority === 'P1' ? 'do' : 'schedule',
+          isTop3: Boolean(nt.isTop3),
+          startHour: null,
+          durationMin: 60,
+          recurring: 'none',
+          subtasks: []
+        });
+      });
+    }
+
+    saveData(data);
+    return meta;
+  }
+
+  function deleteDailyRecord(data, dateIso, deleteTasksToo) {
+    if (data.dailyMeta && data.dailyMeta[dateIso]) {
+      delete data.dailyMeta[dateIso];
+    }
+    if (deleteTasksToo) {
+      data.tasks = (data.tasks || []).filter((t) => t.dateIso !== dateIso);
+    }
+    saveData(data);
+  }
+
+  function getDashboardMetrics(data, todayIso) {
+    const records = listDailyRecords(data);
+    const todayStats = getDateStats(data, todayIso);
+
+    // 7-day rolling window ending todayIso
+    const last7 = [];
+    let weekDone = 0;
+    let weekTotal = 0;
+    for (let i = 6; i >= 0; i--) {
+      const iso = addDaysIso(todayIso, -i);
+      const st = getDateStats(data, iso);
+      const meta = (data.dailyMeta && data.dailyMeta[iso]) || {};
+      weekDone += st.done;
+      weekTotal += st.total;
+      last7.push({
+        dateIso: iso,
+        stats: st,
+        mood: meta.mood || '',
+        water: meta.water || 0,
+        pomodoroCount: meta.pomodoroCount || 0
+      });
+    }
+
+    // Active consecutive streak of days with at least 1 completed task or record
+    let streak = 0;
+    for (let i = 0; i < 60; i++) {
+      const iso = addDaysIso(todayIso, -i);
+      const st = getDateStats(data, iso);
+      const hasMeta = Boolean(data.dailyMeta && data.dailyMeta[iso] && (data.dailyMeta[iso].notes || data.dailyMeta[iso].title || data.dailyMeta[iso].shutdownDone));
+      if (st.done > 0 || hasMeta) {
+        streak++;
+      } else if (i > 0) {
+        break;
+      }
+    }
+
+    // Tag & Priority breakdown across all tasks
+    const tagCounts = {};
+    const prioCounts = { P1: 0, P2: 0, P3: 0, P4: 0 };
+    let totalPomodoros = 0;
+    (data.tasks || []).forEach((t) => {
+      const tag = t.tag || 'งาน';
+      tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+      if (prioCounts[t.priority] !== undefined) prioCounts[t.priority]++;
+    });
+    Object.values(data.dailyMeta || {}).forEach((m) => {
+      totalPomodoros += Number(m.pomodoroCount) || 0;
+    });
+
+    return {
+      todayStats,
+      weekDone,
+      weekTotal,
+      weekPct: weekTotal ? Math.round((weekDone / weekTotal) * 100) : 0,
+      streak,
+      totalRecords: records.length,
+      totalTasks: (data.tasks || []).length,
+      totalDoneTasks: (data.tasks || []).filter((t) => t.done).length,
+      totalPomodoros,
+      last7,
+      tagCounts,
+      prioCounts,
+      recentRecords: records.slice(0, 6)
+    };
+  }
+
   NE.Planner = {
     WIDGET_CATALOG,
     STARTER_TEMPLATES,
@@ -622,6 +796,10 @@
     carryOverUnfinished,
     getWeekDatesIso,
     getHabitWeeklyCount,
+    listDailyRecords,
+    upsertDailyRecord,
+    deleteDailyRecord,
+    getDashboardMetrics,
     buildTimeblockICS,
     downloadTextFile
   };

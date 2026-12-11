@@ -77,10 +77,17 @@
     };
   }
 
+  function scopedPrefsKey() {
+    if (NE.Auth && NE.Auth.getUserStorageKey) {
+      return NE.Auth.getUserStorageKey(PREFS_KEY);
+    }
+    return PREFS_KEY;
+  }
+
   function loadPrefs() {
     const base = defaultPrefs();
     try {
-      const raw = localStorage.getItem(PREFS_KEY);
+      const raw = localStorage.getItem(scopedPrefsKey());
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
@@ -100,7 +107,7 @@
 
   function savePrefs(prefs) {
     try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+      localStorage.setItem(scopedPrefsKey(), JSON.stringify(prefs));
     } catch (_) {
       // ignore
     }
