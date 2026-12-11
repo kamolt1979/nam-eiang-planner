@@ -693,8 +693,14 @@
     const d = state.selectedDate.getDate();
     const bundle = getDayBundle(y, m, d);
     renderDaily(bundle);
+    if (global.PlannerUI) {
+      global.PlannerUI.syncBadges();
+    }
     if (state.view === 'monthly') {
       renderMonthly();
+    }
+    if (state.view === 'planner' && global.PlannerUI) {
+      global.PlannerUI.render();
     }
     if (state.view === 'alerts') {
       renderAlertsView();
@@ -710,14 +716,27 @@
 
   // Public App API
   const App = {
+    getSelectedDateIso() {
+      return toISODate(state.selectedDate);
+    },
+
+    getDayBundle,
+
+    getProfile() {
+      return state.profile;
+    },
+
+    showToast,
+
     switchView(view) {
       state.view = view;
-      ['daily', 'monthly', 'alerts'].forEach((v) => {
+      ['daily', 'monthly', 'planner', 'alerts'].forEach((v) => {
         document.getElementById(`view-${v}`).classList.toggle('hidden', view !== v);
         document.getElementById(`tab-view-${v}`).classList.toggle('active', view === v);
         document.getElementById(`nav-${v}`).classList.toggle('active', view === v);
       });
       if (view === 'monthly') renderMonthly();
+      if (view === 'planner' && global.PlannerUI) global.PlannerUI.render();
       if (view === 'alerts') renderAlertsView();
     },
 
@@ -1073,6 +1092,10 @@
     }
     if (e.key === 'Escape') {
       App.closeBellPopover();
+      if (global.PlannerUI) {
+        global.PlannerUI.closeSaveTemplateModal();
+        global.PlannerUI.closeWeeklyReview();
+      }
       return;
     }
     const tag = (e.target && e.target.tagName) || '';
