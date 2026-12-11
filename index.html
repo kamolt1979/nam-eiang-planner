@@ -62,13 +62,13 @@
 
         <div class="info-box" style="font-size:12px; display:flex; flex-direction:column; gap:8px;">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-            <span style="color:var(--muted);">บัญชีทดลองพร้อมข้อมูลตัวอย่าง:</span>
-            <button type="button" class="link-btn" onclick="DashboardUI.fillLoginUsername('demo')">กรอก demo / 123456 อัตโนมัติ</button>
+            <span style="color:var(--muted);">☁️ บัญชี Cloud บน Supabase PostgreSQL (ซิงก์ข้ามอุปกรณ์)</span>
           </div>
-          <div>
-            <div style="color:var(--muted); margin-bottom:5px;">บัญชีที่มีในเครื่องนี้ (คลิกเพื่อเลือก):</div>
-            <div id="auth-saved-users" class="filter-chips"></div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+            <span style="color:var(--muted);">อยากลองเล่นก่อนสมัครจริง?</span>
+            <button type="button" class="link-btn" onclick="DashboardUI.loginOfflineDemo()">💾 เข้าโหมดทดลอง Local Demo ทันที →</button>
           </div>
+          <div id="auth-saved-users" class="filter-chips hidden"></div>
         </div>
       </form>
 
@@ -87,12 +87,12 @@
 
         <div class="form-grid-2">
           <div>
-            <label class="field-label" for="reg-password">รหัสผ่าน (อย่างน้อย 4 ตัว)</label>
-            <input id="reg-password" name="password" class="field-input" type="password" autocomplete="new-password" required />
+            <label class="field-label" for="reg-password">รหัสผ่าน (อย่างน้อย 6 ตัว)</label>
+            <input id="reg-password" name="password" class="field-input" type="password" minlength="6" autocomplete="new-password" required />
           </div>
           <div>
             <label class="field-label" for="reg-confirm-password">ยืนยันรหัสผ่าน</label>
-            <input id="reg-confirm-password" name="confirmPassword" class="field-input" type="password" autocomplete="new-password" required />
+            <input id="reg-confirm-password" name="confirmPassword" class="field-input" type="password" minlength="6" autocomplete="new-password" required />
           </div>
         </div>
 
@@ -125,7 +125,7 @@
       </form>
 
       <div style="margin-top:14px; text-align:center; font-size:11.5px; color:var(--muted);">
-        รหัสผ่านเข้ารหัสด้วย Salted SHA-256 และแยกข้อมูลรายผู้ใช้ในเครื่อง (พร้อมปุ่ม Backup JSON)
+        ☁️ เก็บข้อมูลบน Supabase PostgreSQL + Row Level Security (ซิงก์ข้ามอุปกรณ์อัตโนมัติ)
       </div>
     </div>
   </div>
@@ -248,6 +248,12 @@
               </div>
             </div>
           </div>
+
+          <!-- Supabase Cloud Sync Status Pill -->
+          <button id="cloud-sync-pill" type="button" class="cloud-sync-pill sync-ready" onclick="App.manualCloudSync()" title="คลิกเพื่อซิงก์ข้อมูลล่าสุดกับ Supabase PostgreSQL">
+            <span>☁️</span>
+            <span class="sync-label-text">Supabase</span>
+          </button>
 
           <!-- Theme Toggle Button (Light / Dark) -->
           <button id="btn-theme-toggle" type="button" class="theme-toggle-btn" onclick="App.toggleTheme()" title="สลับธีม Light / Dark">
@@ -1328,7 +1334,9 @@
   </div>
 
   <!-- Modular Zero-Build Scripts (work on GitHub Pages, HTTP, and offline file://) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="js/astro-core.js"></script>
+  <script src="js/supabase-cloud.js"></script>
   <script src="js/auth-store.js"></script>
   <script src="js/bazi-engine.js"></script>
   <script src="js/nam-eiang-engine.js"></script>
