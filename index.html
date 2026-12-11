@@ -205,6 +205,11 @@
       <!-- TOP BAR (GoodNotes Calm Minimalism) -->
       <header class="topbar">
         <div class="topbar-left">
+          <button id="btn-nav-back" type="button" class="btn btn-back" onclick="App.goBack()" disabled title="กลับไปหน้าหรือเมนูก่อนหน้า (Alt+←)">
+            <span>←</span>
+            <span id="btn-nav-back-label" class="back-label-text">ย้อนกลับ</span>
+          </button>
+          <span class="topbar-divider" aria-hidden="true"></span>
           <button class="btn btn-icon" onclick="App.stepDate(-1)" title="วันก่อนหน้า (←)">‹</button>
           <button class="btn" onclick="App.jumpToday()">วันนี้</button>
           <button class="btn btn-icon" onclick="App.stepDate(1)" title="วันถัดไป (→)">›</button>
@@ -390,7 +395,7 @@
               <div style="font-size:12px; color:var(--muted); margin-top:2px;">ชื่อผู้ใช้: <strong id="prof-username-readonly">@demo</strong> • ข้อมูลถูกแยกเฉพาะบัญชีของคุณ</div>
             </div>
             <div style="display:flex; gap:8px;">
-              <button class="btn" onclick="App.switchView('dashboard')">← กลับ Dashboard</button>
+              <button class="btn" onclick="App.goBack()">← ย้อนกลับ</button>
               <button class="btn btn-primary" onclick="DashboardUI.saveProfilePage()">💾 บันทึกการเปลี่ยนแปลง</button>
             </div>
           </div>
@@ -517,7 +522,7 @@
               <button id="ne-subtab-monthly" onclick="App.switchNamEiangSub('monthly')">🗓️ ปฏิทินรายเดือน</button>
             </div>
             <button class="btn" style="border-color:rgba(196,30,34,0.4); color:var(--ne-red); background:var(--ne-red-soft);" onclick="App.jumpNextDrawDay()" title="สลับไปวันที่ 1 หรือ 16 ของเดือน">🍀 งวด 1 / 16</button>
-            <button class="btn" onclick="App.switchView('planner')">← กลับ Planner</button>
+            <button class="btn" onclick="App.goBack()">← ย้อนกลับ</button>
           </div>
         </div>
 
