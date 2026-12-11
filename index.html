@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ปฏิทินน่ำเอี๊ยง &amp; โหราศาสตร์ 4 ศาสตร์ — Nam Eiang Astro Planner</title>
-  <meta name="description" content="เว็บแอพปฏิทินน่ำเอี๊ยงรายวันและรายเดือน ผสานโหราศาสตร์ 4 ศาสตร์ (น่ำเอี๊ยง ปาจื่อ มหาทักษา เลข 7 ตัว 9 ฐาน) สีมงคล เลขนำโชค และคำนวณดิถี ราศี ลัคนา อัตโนมัติ" />
+  <title>Planora — Minimalist Daily Planner &amp; Nam Eiang Almanac</title>
+  <meta name="description" content="Minimalist Daily Planner สไตล์ Trello + GoodNotes พร้อม Custom Bento Template Studio และโมดูลปฏิทินน่ำเอี๊ยง 4 ศาสตร์ในตัว" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -13,29 +13,33 @@
 <body>
   <div class="app-shell">
 
-    <!-- LEFT SIDEBAR (Future-ready App Shell for To-Do / Planner) -->
+    <!-- LEFT SIDEBAR (Minimalist Planner-First Shell) -->
     <aside class="sidebar">
       <div>
         <div class="brand">
-          <div class="brand-mark">南陽</div>
+          <div class="brand-mark">P</div>
           <div>
-            <div class="brand-title">น่ำเอี๊ยง Planner</div>
-            <div class="brand-sub">Astro &amp; Life Calendar</div>
+            <div class="brand-title">Planora</div>
+            <div class="brand-sub">Minimal Daily Planner</div>
           </div>
         </div>
 
-        <nav style="margin-top: 16px;">
-          <div class="nav-section-label">โมดูลหลัก</div>
+        <nav style="margin-top: 14px;">
+          <div class="nav-section-label">Workspace</div>
           <div class="nav-list">
-            <button id="nav-daily" class="nav-btn active" onclick="App.switchView('daily')">
-              <span>🧧 รายวัน (แผ่นฉีก)</span>
-            </button>
-            <button id="nav-monthly" class="nav-btn" onclick="App.switchView('monthly')">
-              <span>🗓️ รายเดือน &amp; หาฤกษ์</span>
-            </button>
-            <button id="nav-planner" class="nav-btn" onclick="App.switchView('planner')">
-              <span>☑️ Planner &amp; Studio</span>
+            <button id="nav-planner" class="nav-btn active" onclick="App.switchView('planner')">
+              <span>✨ Today's Planner</span>
               <span id="sidebar-planner-badge" class="badge-mvp tabular">0</span>
+            </button>
+            <button class="nav-btn" onclick="PlannerUI.openWeeklyReview()">
+              <span>📊 Weekly Review</span>
+            </button>
+          </div>
+
+          <div class="nav-section-label">Add-on Features</div>
+          <div class="nav-list">
+            <button id="nav-nameiang" class="nav-btn" onclick="App.switchView('nameiang')">
+              <span>🧧 ปฏิทินน่ำเอี๊ยง &amp; 4 ศาสตร์</span>
             </button>
             <button id="nav-alerts" class="nav-btn" onclick="App.switchView('alerts')">
               <span>🔔 แจ้งเตือนวันสำคัญ</span>
@@ -48,7 +52,7 @@
       <!-- Auto-Calculated User Birth Profile Card -->
       <div class="profile-card">
         <div class="profile-card-head">
-          <span>ดวงเจ้าชะตา</span>
+          <span>My Profile</span>
           <span class="profile-status">● Auto</span>
         </div>
         <div id="sidebar-profile-summary" class="profile-lines"></div>
@@ -59,27 +63,31 @@
     <!-- MAIN WORKSPACE -->
     <div class="workspace">
 
-      <!-- TOP BAR -->
+      <!-- TOP BAR (GoodNotes Calm Minimalism) -->
       <header class="topbar">
         <div class="topbar-left">
           <button class="btn btn-icon" onclick="App.stepDate(-1)" title="วันก่อนหน้า (←)">‹</button>
           <button class="btn" onclick="App.jumpToday()">วันนี้</button>
-          <button class="btn btn-soft-red" onclick="App.jumpNextDrawDay()" title="สลับไปวันที่ 1 หรือ 16 ของเดือน">🍀 งวด 1 / 16</button>
-          <button class="btn btn-icon" onclick="App.stepDate(1)" title="ฉีกไปวันถัดไป (→)">›</button>
+          <button class="btn btn-icon" onclick="App.stepDate(1)" title="วันถัดไป (→)">›</button>
           <input id="topbar-date-picker" class="date-jump-input" type="date" onchange="App.onDatePick(this.value)" aria-label="เลือกวันที่" />
         </div>
 
         <div class="topbar-right">
+          <!-- Subtle Ambient Astro Whisper Pill -->
+          <button id="astro-whisper-pill" class="astro-whisper-pill" onclick="App.switchView('nameiang')" title="คลิกเพื่อเปิดปฏิทินน่ำเอี๊ยง & 4 ศาสตร์เต็มรูปแบบ">
+            <span id="astro-whisper-dot" class="astro-dot auspicious"></span>
+            <span id="astro-whisper-text">วันมงคล • 🧧 น่ำเอี๊ยง</span>
+          </button>
+
           <div class="segmented" role="tablist">
-            <button id="tab-view-daily" class="active" onclick="App.switchView('daily')">รายวัน</button>
-            <button id="tab-view-monthly" onclick="App.switchView('monthly')">รายเดือน</button>
-            <button id="tab-view-planner" onclick="App.switchView('planner')">☑️ Planner</button>
+            <button id="tab-view-planner" class="active" onclick="App.switchView('planner')">✨ Planner</button>
+            <button id="tab-view-nameiang" onclick="App.switchView('nameiang')">🧧 น่ำเอี๊ยง</button>
             <button id="tab-view-alerts" onclick="App.switchView('alerts')">🔔 แจ้งเตือน</button>
           </div>
 
           <!-- Topbar Bell Quick Popover Trigger -->
           <div class="bell-wrap">
-            <button id="btn-bell-trigger" class="btn btn-soft-red" onclick="App.toggleBellPopover()" title="แจ้งเตือนด่วน 7 วันข้างหน้า">
+            <button id="btn-bell-trigger" class="btn" onclick="App.toggleBellPopover()" title="แจ้งเตือนด่วน 7 วันข้างหน้า">
               <span>🔔</span>
               <span id="topbar-bell-count" class="badge-mvp tabular">0</span>
             </button>
@@ -101,9 +109,27 @@
       </header>
 
       <!-- ========================================================= -->
-      <!-- VIEW 1: DAILY VIEW (AUTHENTIC NAM EIANG TEAR-OFF SHEET)   -->
+      <!-- ADD-ON MODULE: NAM EIANG & 4 SCIENCES (FULL DAILY+MONTHLY)-->
       <!-- ========================================================= -->
-      <main id="view-daily" class="content-wrap">
+      <main id="view-nameiang" class="content-wrap hidden">
+        <!-- Module Sub-Header -->
+        <div class="ne-module-bar">
+          <div>
+            <div style="font-size:11.5px; font-weight:700; color:var(--muted);">Add-on Feature • โหราศาสตร์ไทย–จีน 4 ศาสตร์</div>
+            <h2 style="margin:0; font-size:16px; font-weight:800;">🧧 ปฏิทินน่ำเอี๊ยง &amp; ปาจื่อ • มหาทักษา • เลข 7 ตัว 9 ฐาน</h2>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <div class="segmented" role="tablist">
+              <button id="ne-subtab-daily" class="active" onclick="App.switchNamEiangSub('daily')">🧧 แผ่นฉีกรายวัน</button>
+              <button id="ne-subtab-monthly" onclick="App.switchNamEiangSub('monthly')">🗓️ ปฏิทินรายเดือน</button>
+            </div>
+            <button class="btn" style="border-color:rgba(196,30,34,0.4); color:var(--ne-red); background:var(--ne-red-soft);" onclick="App.jumpNextDrawDay()" title="สลับไปวันที่ 1 หรือ 16 ของเดือน">🍀 งวด 1 / 16</button>
+            <button class="btn" onclick="App.switchView('planner')">← กลับ Planner</button>
+          </div>
+        </div>
+
+        <!-- SUB-VIEW 1: DAILY VIEW (AUTHENTIC NAM EIANG TEAR-OFF SHEET) -->
+        <div id="view-daily">
         <!-- Smart 48-Hour Upcoming Alert Banner -->
         <div id="daily-alert-banner" class="alert-banner hidden"></div>
 
@@ -394,12 +420,10 @@
 
           </section>
         </div>
-      </main>
+        </div><!-- end #view-daily -->
 
-      <!-- ========================================================= -->
-      <!-- VIEW 2: MONTHLY VIEW (NAM EIANG WALL CALENDAR)            -->
-      <!-- ========================================================= -->
-      <main id="view-monthly" class="content-wrap hidden">
+        <!-- SUB-VIEW 2: MONTHLY VIEW (NAM EIANG WALL CALENDAR) -->
+        <div id="view-monthly" class="hidden">
         <!-- Filter & Month Navigation Bar -->
         <div class="filter-bar">
           <div class="filter-chips">
@@ -490,33 +514,38 @@
               <div id="mp-79" style="color:var(--muted);"></div>
             </div>
 
-            <button class="btn btn-primary" style="width:100%; padding:10px;" onclick="App.switchView('daily')">
+            <button class="btn" style="width:100%; padding:10px; background:var(--ne-red); border-color:var(--ne-red); color:#fff; font-weight:800;" onclick="App.switchNamEiangSub('daily')">
               เปิดดูแผ่นฉีกน่ำเอี๊ยงวันนี้เต็มใบ →
             </button>
           </aside>
         </div>
-      </main>
+        </div><!-- end #view-monthly -->
+      </main><!-- end #view-nameiang -->
 
       <!-- ========================================================= -->
-      <!-- VIEW 4: PHASE 2 — BENTO PLANNER & CUSTOM TEMPLATE STUDIO  -->
+      <!-- HERO VIEW: MINIMALIST PLANNER & VISUAL TEMPLATE STUDIO    -->
       <!-- ========================================================= -->
-      <main id="view-planner" class="content-wrap hidden">
+      <main id="view-planner" class="content-wrap gn-dot-canvas" style="flex:1; max-width:none;">
+        <div style="max-width:1320px; margin:0 auto;">
         <!-- 3-Day Short Brief Context Strip (Yesterday | Selected Day | Tomorrow) -->
         <section id="planner-3day-strip" class="three-day-strip" aria-label="สรุปย่อเมื่อวาน วันนี้ และพรุ่งนี้"></section>
 
-        <!-- Template Studio & Planner Action Bar -->
-        <div class="planner-toolbar">
-          <div class="planner-toolbar-left">
-            <label for="planner-template-select" style="font-size:12px; font-weight:800; color:var(--muted);">Template:</label>
-            <select id="planner-template-select" class="date-jump-input" onchange="PlannerUI.selectTemplate(this.value)"></select>
-            <button id="btn-edit-layout" class="btn" onclick="PlannerUI.toggleEditMode()">✏️ แก้ไข Layout</button>
-            <button class="btn btn-soft-red" onclick="PlannerUI.openSaveTemplateModal()">💾 บันทึก Template</button>
+        <!-- Visual Template Picker Strip (GoodNotes Miniature Thumbnails) -->
+        <section class="tpl-picker-box">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+            <div>
+              <div style="font-size:13px; font-weight:800;">🧩 Template Layout — เลือกหน้ากระดาษที่ต้องการ (เปลี่ยนทรง Layout ทันที)</div>
+              <div id="planner-tpl-desc" style="font-size:12px; color:var(--muted); margin-top:1px;"></div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+              <button id="btn-edit-layout" class="btn" onclick="PlannerUI.toggleEditMode()">✏️ แก้ไข Layout</button>
+              <button class="btn btn-soft-red" onclick="PlannerUI.openSaveTemplateModal()">💾 บันทึก Template</button>
+              <button class="btn" onclick="PlannerUI.openWeeklyReview()">📊 รีวิวสัปดาห์</button>
+              <button class="btn" onclick="PlannerUI.exportTimeblockICS()">📅 Timeblock .ics</button>
+            </div>
           </div>
-          <div class="planner-toolbar-right">
-            <button class="btn" onclick="PlannerUI.openWeeklyReview()">📊 รีวิวรายสัปดาห์</button>
-            <button class="btn" onclick="PlannerUI.exportTimeblockICS()">📅 Export Timeblock (.ics)</button>
-          </div>
-        </div>
+          <div id="template-picker-strip" class="template-picker-strip"></div>
+        </section>
 
         <!-- Edit Mode Studio Drawer (Widget Catalog + Template Actions) -->
         <section id="planner-studio-drawer" class="studio-drawer hidden">
@@ -539,8 +568,9 @@
           <div id="studio-widget-catalog" class="widget-catalog-grid"></div>
         </section>
 
-        <!-- 12-Column Responsive Bento Grid -->
-        <section id="planner-bento-grid" class="bento-grid" aria-label="พื้นที่วาง Widget ของ Planner"></section>
+        <!-- Dynamic Canvas Root (Morphs between Bento Grid, Trello Kanban Board, GoodNotes 2-Page Sheet!) -->
+        <section id="planner-bento-grid" aria-label="พื้นที่ทำงานของ Planner"></section>
+        </div>
       </main>
 
       <!-- ========================================================= -->
