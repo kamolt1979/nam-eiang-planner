@@ -192,9 +192,10 @@
     // 3-Line Daily Narrative Summary (combining all 4 sciences + user's auto-calculated chart)
     const line1 = `ภาพรวมวัน${ne.wdTh}ที่ ${d} ${NE.Core.MONTHS_TH[m - 1]} (${lunar.phaseLabel}) น่ำเอี๊ยงตรงกับ${ne.officer.th} เหมาะแก่การ${ne.officer.doList.slice(0, 2).join('และ')} แต่ควรงดเว้นเรื่อง${ne.officer.dontList[0]}`;
     const line2 = `สำหรับดวง${rasiLabel} (ดิถี${userProfile.dayMaster}) ปาจื่อวันให้เกณฑ์ "${bazi.tenGod.name}" ผสานมหาทักษาตกภูมิ "${thaksa.todayRole}" และเลข 7 ตัว 9 ฐานเด่นภพ${sevenNine.activeHouse}`;
+    const wealthDir = ne.directions.wealth.startsWith('ทิศ') ? ne.directions.wealth : `ทิศ${ne.directions.wealth}`;
     const line3 = ne.isPersonalClash
       ? `ข้อควรระวัง: วันนี้ชงกับปี${userProfile.zodiac}ของคุณ แนะนำเดินเกมอย่างรอบคอบ เลี่ยงการเสี่ยงหนัก และเสริมพลังด้วยสี${boostColor} (เลี่ยงสี${avoidColor}) ช่วงเวลาดีคือ ${goodHours || '07-09 น.'}`
-      : `แนวทางลงมือทำ: ใช้ช่วงยามมงคล ${goodHours || '07-09 น.'} สำหรับงานสำคัญหรือการเจรจา เสริมดวงด้วยโทนสี${boostColor} (เลี่ยงสี${avoidColor}) และรับพลังดีจากทิศ${ne.directions.wealth}`;
+      : `แนวทางลงมือทำ: ใช้ช่วงยามมงคล ${goodHours || '07-09 น.'} สำหรับงานสำคัญหรือการเจรจา เสริมดวงด้วยโทนสี${boostColor} (เลี่ยงสี${avoidColor}) และรับพลังดีจาก${wealthDir}`;
 
     return {
       score,

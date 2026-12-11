@@ -47,12 +47,16 @@
   const initialBirth = loadBirthInput();
 
   const state = {
-    view: 'daily', // 'daily' | 'monthly'
+    view: 'daily', // 'daily' | 'monthly' | 'alerts'
     science: 'bazi', // 'bazi' | 'thaksa' | '79'
+    alertTab: 'timeline', // 'timeline' | 'settings' | 'export'
+    alertFilter: 'all',
     selectedDate: new Date(todayObj.getFullYear(), todayObj.getMonth(), todayObj.getDate()),
     monthFilter: 'all',
     showFull9Base: false,
-    profile: C.computeUserProfile(initialBirth)
+    profile: C.computeUserProfile(initialBirth),
+    alertPrefs: NE.Alerts.loadPrefs(),
+    cachedAlerts30: { events: [], countsByType: {} }
   };
 
   function getDayTheme(lunar, ne, thaksa) {
@@ -453,8 +457,237 @@
     }
   }
 
+  /* ---------- PHASE 3: ALERTS, BELL POPOVER, BANNER & ICS ---------- */
+  function showToast(badge, title, body, tone) {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+    const item = document.createElement('div');
+    item.className = `toast-item ${tone || ''}`;
+    item.innerHTML = `
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:3px;">
+        <strong>${badge}</strong>
+        <button style="border:none; background:transparent; color:var(--muted); font-weight:700;" onclick="this.closest('.toast-item').remove()">✕</button>
+      </div>
+      <div style="font-weight:800; margin-bottom:2px;">${title}</div>
+      <div style="color:var(--muted); font-size:12px; line-height:1.45;">${body}</div>`;
+    container.prepend(item);
+    setTimeout(() => {
+      if (item.parentNode) item.remove();
+    }, 5200);
+  }
+
+  function refreshAlertsCache() {
+    const startToday = new Date(todayObj.getFullYear(), todayObj.getMonth(), todayObj.getDate());
+    state.cachedAlerts30 = NE.Alerts.scanUpcomingAlerts(
+      startToday,
+      30,
+      state.profile,
+      state.alertPrefs,
+      getDayBundle
+    );
+  }
+
+  function updatePushButtons() {
+    const perm = NE.Alerts.getNotificationPermission();
+    const topBtn = document.getElementById('btn-push-status');
+    const setBtn = document.getElementById('settings-push-btn');
+    if (!topBtn || !setBtn) return;
+
+    if (perm === 'granted') {
+      topBtn.textContent = '🌐 แจ้งเตือนเบราว์เซอร์: เปิดอยู่ ✓';
+      topBtn.style.borderColor = 'var(--success)';
+      topBtn.style.color = 'var(--success)';
+      setBtn.textContent = 'เปิดอยู่ ✓';
+    } else if (perm === 'denied') {
+      topBtn.textContent = '🌐 เบราว์เซอร์บล็อกแจ้งเตือน';
+      topBtn.style.borderColor = 'var(--error)';
+      topBtn.style.color = 'var(--error)';
+      setBtn.textContent = 'ถูกบล็อกในเบราว์เซอร์';
+    } else if (perm === 'unsupported') {
+      topBtn.textContent = '🌐 ไม่รองรับ Push บนอุปกรณ์นี้';
+      setBtn.textContent = 'ไม่รองรับ';
+    } else {
+      topBtn.textContent = '🌐 แจ้งเตือนเบราว์เซอร์: ยังไม่เปิด';
+      topBtn.style.borderColor = '';
+      topBtn.style.color = '';
+      setBtn.textContent = 'ขอสิทธิ์เปิด';
+    }
+  }
+
+  function renderBellAndBanner() {
+    const mutedSet = new Set(state.alertPrefs.mutedKeys || []);
+    const activeEvents = state.cachedAlerts30.events.filter((ev) => !mutedSet.has(ev.key));
+    const urgent7 = activeEvents.filter((ev) => ev.daysAway <= 7);
+
+    document.getElementById('sidebar-alert-badge').textContent = String(activeEvents.length);
+    document.getElementById('topbar-bell-count').textContent = String(urgent7.length);
+
+    // Popover list
+    const popList = document.getElementById('bell-popover-list');
+    if (!urgent7.length) {
+      popList.innerHTML = '<div style="padding:18px; text-align:center; color:var(--muted); font-size:12px;">ไม่มีแจ้งเตือนใน 7 วันข้างหน้า</div>';
+    } else {
+      popList.innerHTML = urgent7
+        .slice(0, 8)
+        .map((ev) => {
+          const when = ev.daysAway === 0 ? 'วันนี้' : ev.daysAway === 1 ? 'พรุ่งนี้' : `อีก ${ev.daysAway} วัน`;
+          const col = ev.theme === 'inauspicious' ? 'var(--ne-blue)' : 'var(--ne-red)';
+          return `
+            <button class="bell-item" onclick="App.jumpToAlertDate('${ev.dateIso}')">
+              <div style="font-weight:800; color:${col};">${when} • ${ev.dateLabel}</div>
+              <div style="font-weight:700; color:var(--text);">${ev.icon} ${ev.title}</div>
+              <div style="color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${ev.tip}</div>
+            </button>`;
+        })
+        .join('');
+    }
+
+    // Daily View 48-hour Smart Alert Banner (today or tomorrow)
+    const bannerEl = document.getElementById('daily-alert-banner');
+    const todayIso = toISODate(todayObj);
+    const priorityOrder = { clash: 1, chinese: 2, buddha: 3, draw: 4, auspicious: 5 };
+    const soon48 = activeEvents
+      .filter((ev) => ev.daysAway <= 1)
+      .sort((a, b) => a.daysAway - b.daysAway || (priorityOrder[a.type] || 9) - (priorityOrder[b.type] || 9));
+
+    if (!soon48.length || state.alertPrefs.dismissedBannerDate === todayIso) {
+      bannerEl.classList.add('hidden');
+      bannerEl.innerHTML = '';
+      return;
+    }
+
+    const topEv = soon48[0];
+    const whenBadge = topEv.daysAway === 0 ? 'วันนี้' : 'พรุ่งนี้';
+    bannerEl.className = `alert-banner theme-${topEv.theme}`;
+    bannerEl.innerHTML = `
+      <div style="display:flex; align-items:flex-start; gap:10px; min-width:0; flex:1;">
+        <div class="alert-banner-icon ${topEv.theme}">${topEv.icon}</div>
+        <div style="font-size:12.5px; min-width:0;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+            <span class="legend-badge theme-${topEv.theme}">${whenBadge} • ${topEv.dateLabel}</span>
+            <strong>${topEv.title}</strong>
+          </div>
+          <div style="color:var(--muted); margin-top:2px;">${topEv.tip}</div>
+        </div>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; flex-shrink:0;">
+        <button class="btn" onclick="App.jumpToAlertDate('${topEv.dateIso}')">ดูแผ่นฉีกวันนั้น</button>
+        <button class="btn btn-primary" onclick="App.exportSingleICS('${topEv.key}')">📅 + .ics</button>
+        <button class="btn btn-icon" style="width:30px; height:30px; font-size:12px;" onclick="App.dismissDailyBanner()" title="ซ่อนวันนี้">✕</button>
+      </div>`;
+  }
+
+  function renderAlertsView() {
+    const prefs = state.alertPrefs;
+    const mutedSet = new Set(prefs.mutedKeys || []);
+    const p = state.profile;
+
+    document.getElementById('alerts-header-sub').textContent =
+      `ผูกกับดวง: วัน${p.birthDay} • ปี${p.zodiac} • ดิถี${p.dayMaster} • ราศี${p.rasi}${p.unknownTime ? '' : ' ลัคนา' + p.lakhana}`;
+
+    const enabledCount = Object.values(prefs.rules).filter(Boolean).length;
+    document.getElementById('alerts-active-summary').textContent = `เปิดแจ้งเตือนอยู่ ${enabledCount} / ${NE.Alerts.RULE_DEFINITIONS.length} หมวด`;
+
+    updatePushButtons();
+
+    // Filter chips
+    ['all', 'clash', 'buddha', 'chinese', 'auspicious', 'draw'].forEach((f) => {
+      document.getElementById(`atf-${f}`).classList.toggle('active', state.alertFilter === f);
+    });
+
+    // Timeline list
+    const list = state.cachedAlerts30.events.filter(
+      (ev) => state.alertFilter === 'all' || ev.type === state.alertFilter
+    );
+    const listEl = document.getElementById('alerts-timeline-list');
+    if (!list.length) {
+      listEl.innerHTML =
+        '<div class="card" style="text-align:center; color:var(--muted); border-style:dashed;">ไม่มีรายการแจ้งเตือนในหมวดนี้ (ลองเปิดหมวดเพิ่มเติมในแท็บ "ตั้งค่าการแจ้งเตือน")</div>';
+    } else {
+      listEl.innerHTML = list
+        .map((ev) => {
+          const isMuted = mutedSet.has(ev.key);
+          const countdown = ev.daysAway === 0 ? 'วันนี้!' : ev.daysAway === 1 ? 'พรุ่งนี้' : `อีก ${ev.daysAway} วัน`;
+          return `
+            <div class="alert-card ${isMuted ? 'muted' : ''}">
+              <div style="display:flex; align-items:flex-start; gap:12px; min-width:0;">
+                <div class="alert-date-pill ${ev.theme}">
+                  <div style="font-weight:700; opacity:0.9;">${countdown}</div>
+                  <div style="font-weight:900; margin-top:2px;">${ev.dateLabel}</div>
+                </div>
+                <div style="font-size:12.5px; min-width:0; display:flex; flex-direction:column; gap:3px;">
+                  <div style="font-weight:800; font-size:14px;">${ev.icon} ${ev.title}</div>
+                  <div style="color:var(--muted);">${ev.subtitle}</div>
+                  <div style="font-weight:700; color:var(--text);">💡 ${ev.tip}</div>
+                </div>
+              </div>
+              <div class="alert-card-actions">
+                <button class="btn" onclick="App.jumpToAlertDate('${ev.dateIso}')">🧧 ดูแผ่นฉีก</button>
+                <button class="btn btn-soft-red" onclick="App.exportSingleICS('${ev.key}')">📅 + ปฏิทิน (.ics)</button>
+                <button class="link-btn" style="color:var(--muted);" onclick="App.toggleMuteAlert('${ev.key}')">${isMuted ? '🔔 เปิดเตือนกลับ' : '🔕 ปิดเตือนวันนี้'}</button>
+              </div>
+            </div>`;
+        })
+        .join('');
+    }
+
+    // Morning Brief Preview for TODAY
+    const todayBundle = getDayBundle(
+      todayObj.getFullYear(),
+      todayObj.getMonth() + 1,
+      todayObj.getDate()
+    );
+    const tNe = todayBundle.ne;
+    const tBoost = tNe.colors.money.map((c) => c.name).join(' / ');
+    const tAvoid = tNe.colors.avoid.map((c) => c.name).join(' / ');
+    const tHours = tNe.daytimeHours.filter((h) => h.good).slice(0, 2).map((h) => `${h.label} น.`).join(' และ ');
+    const nextUrgent = state.cachedAlerts30.events.find((ev) => ev.daysAway >= 1 && !mutedSet.has(ev.key));
+
+    document.getElementById('morning-brief-time').textContent = `${prefs.morningTime || '07:00'} น.`;
+    document.getElementById('morning-brief-preview').innerHTML = `
+      <div style="font-weight:800; color:var(--ne-red);">วัน${tNe.wdTh}ที่ ${todayBundle.d} ${C.MONTHS_TH[todayBundle.m - 1]} • ${tNe.officer.th}</div>
+      <div>เหมาะทำ: <strong>${tNe.officer.doList.slice(0, 2).join(', ')}</strong></div>
+      <div>🎨 สีเสริมเงิน: <strong>${tBoost}</strong> (เลี่ยง${tAvoid}) • 🕒 ยามดี ${tHours || '07-09 น.'}</div>
+      ${nextUrgent ? `<div style="border-top:1px dashed var(--border-strong); padding-top:6px; color:var(--ne-blue); font-weight:700;">🔔 ถัดไป (${nextUrgent.daysAway === 1 ? 'พรุ่งนี้' : 'อีก ' + nextUrgent.daysAway + ' วัน'}): ${nextUrgent.icon} ${nextUrgent.title}</div>` : ''}`;
+
+    // 30-day stats
+    const cts = state.cachedAlerts30.countsByType;
+    document.getElementById('alerts-30d-stats').innerHTML = `
+      <div class="auto-preview-cell"><div style="color:var(--muted);">🪷 วันพระ/โกน</div><div style="font-size:18px; font-weight:900;" class="tabular">${cts.buddha || 0} วัน</div></div>
+      <div class="auto-preview-cell"><div style="color:var(--muted);">🏮 วันจีน/ไหว้เจ้า</div><div style="font-size:18px; font-weight:900; color:var(--ne-red);" class="tabular">${cts.chinese || 0} วัน</div></div>
+      <div class="auto-preview-cell"><div style="color:var(--muted);">⚠️ วันชง/กาลกิณี</div><div style="font-size:18px; font-weight:900; color:var(--ne-blue);" class="tabular">${cts.clash || 0} วัน</div></div>
+      <div class="auto-preview-cell"><div style="color:var(--muted);">⭐ วันมหามงคล</div><div style="font-size:18px; font-weight:900; color:var(--success);" class="tabular">${cts.auspicious || 0} วัน</div></div>`;
+
+    // Settings tab rules
+    document.getElementById('alerts-rules-list').innerHTML = NE.Alerts.RULE_DEFINITIONS.map((r) => {
+      const isOn = Boolean(prefs.rules[r.id]);
+      return `
+        <div class="rule-row">
+          <div style="min-width:0;">
+            <div style="font-weight:800; font-size:13.5px; display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+              <span>${r.icon} ${r.name}</span>
+              <span style="font-size:11px; font-weight:600; color:var(--muted); background:var(--bg); border:1px solid var(--border); padding:1px 6px; border-radius:6px;">${r.lead}</span>
+            </div>
+            <div style="font-size:12px; color:var(--muted); margin-top:3px;">${r.desc}</div>
+          </div>
+          <button class="switch-btn ${isOn ? 'on' : ''}" onclick="App.toggleAlertRule('${r.id}')" aria-label="สลับเปิดปิด ${r.name}">
+            <span class="switch-knob"></span>
+          </button>
+        </div>`;
+    }).join('');
+
+    document.getElementById('pref-morning-time').value = prefs.morningTime || '07:00';
+    document.getElementById('pref-eve-alarm').value = prefs.eveAlarm || '20:00';
+
+    if (state.alertTab === 'export') {
+      App.renderExportSummary();
+    }
+  }
+
   function renderAll() {
     renderProfileSummary();
+    refreshAlertsCache();
+    renderBellAndBanner();
     const y = state.selectedDate.getFullYear();
     const m = state.selectedDate.getMonth() + 1;
     const d = state.selectedDate.getDate();
@@ -462,6 +695,9 @@
     renderDaily(bundle);
     if (state.view === 'monthly') {
       renderMonthly();
+    }
+    if (state.view === 'alerts') {
+      renderAlertsView();
     }
   }
 
@@ -476,13 +712,212 @@
   const App = {
     switchView(view) {
       state.view = view;
-      document.getElementById('view-daily').classList.toggle('hidden', view !== 'daily');
-      document.getElementById('view-monthly').classList.toggle('hidden', view !== 'monthly');
-      document.getElementById('tab-view-daily').classList.toggle('active', view === 'daily');
-      document.getElementById('tab-view-monthly').classList.toggle('active', view === 'monthly');
-      document.getElementById('nav-daily').classList.toggle('active', view === 'daily');
-      document.getElementById('nav-monthly').classList.toggle('active', view === 'monthly');
+      ['daily', 'monthly', 'alerts'].forEach((v) => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', view !== v);
+        document.getElementById(`tab-view-${v}`).classList.toggle('active', view === v);
+        document.getElementById(`nav-${v}`).classList.toggle('active', view === v);
+      });
       if (view === 'monthly') renderMonthly();
+      if (view === 'alerts') renderAlertsView();
+    },
+
+    switchAlertTab(tab) {
+      state.alertTab = tab;
+      ['timeline', 'settings', 'export'].forEach((t) => {
+        document.getElementById(`alert-panel-${t}`).classList.toggle('hidden', tab !== t);
+        document.getElementById(`alert-tab-${t}`).classList.toggle('active', tab === t);
+      });
+      if (tab === 'export') App.renderExportSummary();
+    },
+
+    setAlertFilter(f) {
+      state.alertFilter = f;
+      renderAlertsView();
+    },
+
+    toggleAlertRule(ruleId) {
+      state.alertPrefs.rules[ruleId] = !state.alertPrefs.rules[ruleId];
+      NE.Alerts.savePrefs(state.alertPrefs);
+      refreshAlertsCache();
+      renderBellAndBanner();
+      renderAlertsView();
+    },
+
+    toggleMuteAlert(evKey) {
+      const list = new Set(state.alertPrefs.mutedKeys || []);
+      if (list.has(evKey)) list.delete(evKey);
+      else list.add(evKey);
+      state.alertPrefs.mutedKeys = Array.from(list);
+      NE.Alerts.savePrefs(state.alertPrefs);
+      renderBellAndBanner();
+      renderAlertsView();
+    },
+
+    updateAlertTiming() {
+      state.alertPrefs.morningTime = document.getElementById('pref-morning-time').value || '07:00';
+      state.alertPrefs.eveAlarm = document.getElementById('pref-eve-alarm').value || '20:00';
+      NE.Alerts.savePrefs(state.alertPrefs);
+      renderAlertsView();
+      showToast('⏰ บันทึกเวลาแจ้งเตือนแล้ว', `เช้า ${state.alertPrefs.morningTime} น.`, 'ค่าเวลาใหม่จะถูกใช้กับการสร้างไฟล์ปฏิทิน (.ics) ทันที', 'tone-good');
+    },
+
+    dismissDailyBanner() {
+      state.alertPrefs.dismissedBannerDate = toISODate(todayObj);
+      NE.Alerts.savePrefs(state.alertPrefs);
+      renderBellAndBanner();
+    },
+
+    toggleBellPopover() {
+      document.getElementById('bell-popover').classList.toggle('hidden');
+    },
+
+    closeBellPopover() {
+      document.getElementById('bell-popover').classList.add('hidden');
+    },
+
+    jumpToAlertDate(dateIso) {
+      const [y, m, d] = dateIso.split('-').map(Number);
+      if (y && m && d) {
+        state.selectedDate = new Date(y, m - 1, d);
+        App.closeBellPopover();
+        App.switchView('daily');
+        triggerTearAnim();
+        renderAll();
+      }
+    },
+
+    requestBrowserPush() {
+      NE.Alerts.requestNotificationPermission().then((perm) => {
+        updatePushButtons();
+        if (perm === 'granted') {
+          App.testMorningNotification();
+        } else if (perm === 'denied') {
+          showToast('🌐 เบราว์เซอร์ปิดการแจ้งเตือนไว้', 'ไม่สามารถเปิด Push ได้อัตโนมัติ', 'คุณสามารถอนุญาตในตั้งค่าเว็บไซต์ของเบราว์เซอร์ หรือใช้การส่งออกไฟล์ .ics เข้าปฏิทินมือถือแทนได้ครับ', 'tone-blue');
+        } else {
+          showToast('🌐 ไม่รองรับ Browser Notification', 'แนะนำใช้การส่งออก .ics', 'เบราว์เซอร์นี้ไม่รองรับ Web Notification สามารถส่งออกไฟล์ .ics เข้า Apple/Google Calendar แทนได้ครับ', 'tone-blue');
+        }
+      });
+    },
+
+    testMorningNotification() {
+      const todayBundle = getDayBundle(
+        todayObj.getFullYear(),
+        todayObj.getMonth() + 1,
+        todayObj.getDate()
+      );
+      const ne = todayBundle.ne;
+      const boost = ne.colors.money.map((c) => c.name).join('/');
+      const avoid = ne.colors.avoid.map((c) => c.name).join('/');
+      const title = `น่ำเอี๊ยงวันนี้: วัน${ne.wdTh}ที่ ${todayBundle.d} (${ne.officer.th.split(' ')[0]})`;
+      const body = `สีเสริมเงิน: ${boost} (เลี่ยง${avoid}) • เหมาะ${ne.officer.doList.slice(0, 2).join(', ')}`;
+      const sentNative = NE.Alerts.fireBrowserNotification(title, body);
+      showToast(
+        sentNative ? '🌐 ส่ง Browser Notification แล้ว' : '☀️ ตัวอย่าง Morning Brief',
+        title,
+        body,
+        'tone-good'
+      );
+    },
+
+    exportSingleICS(evKey) {
+      const ev = state.cachedAlerts30.events.find((x) => x.key === evKey);
+      if (!ev) return;
+      const ics = NE.Alerts.buildICS([ev], state.alertPrefs);
+      NE.Alerts.downloadICS(`nam-eiang-${ev.dateIso}-${ev.type}.ics`, ics);
+      showToast('📅 ดาวน์โหลดไฟล์ .ics แล้ว', `${ev.icon} ${ev.title}`, 'แตะเปิดไฟล์เพื่อเพิ่มลง Apple Calendar หรือ Google Calendar ได้ทันที', 'tone-good');
+    },
+
+    renderExportSummary() {
+      const days = Number(document.getElementById('export-range').value || 90);
+      const startToday = new Date(todayObj.getFullYear(), todayObj.getMonth(), todayObj.getDate());
+      const scan = NE.Alerts.scanUpcomingAlerts(
+        startToday,
+        days,
+        state.profile,
+        state.alertPrefs,
+        getDayBundle
+      );
+      const mutedSet = new Set(state.alertPrefs.mutedKeys || []);
+      const filtered = scan.events.filter((ev) => !mutedSet.has(ev.key));
+
+      const eveLabel =
+        state.alertPrefs.eveAlarm === 'none'
+          ? 'ไม่เตือนคืนก่อนหน้า'
+          : `คืนก่อนหน้า ${state.alertPrefs.eveAlarm} น.`;
+      document.getElementById('export-alarm-desc').textContent =
+        `${eveLabel} + เช้า ${state.alertPrefs.morningTime || '07:00'} น.`;
+
+      const byType = {};
+      filtered.forEach((ev) => {
+        byType[ev.type] = (byType[ev.type] || 0) + 1;
+      });
+
+      const activeDefs = NE.Alerts.RULE_DEFINITIONS.filter(
+        (r) => r.id !== 'morning' && state.alertPrefs.rules[r.id]
+      );
+      const countsEl = document.getElementById('export-preview-counts');
+      if (!activeDefs.length) {
+        countsEl.innerHTML = '<div style="grid-column:1/-1; color:var(--muted);">กรุณาเปิดอย่างน้อย 1 หมวดในแท็บตั้งค่า</div>';
+      } else {
+        countsEl.innerHTML =
+          activeDefs
+            .map(
+              (r) => `
+              <div class="auto-preview-cell" style="display:flex; justify-content:space-between; align-items:center;">
+                <span>${r.icon} ${r.shortName}</span>
+                <strong class="tabular">${byType[r.id] || 0} วัน</strong>
+              </div>`
+            )
+            .join('') +
+          `<div class="auto-preview-cell" style="display:flex; justify-content:space-between; align-items:center; border-color:var(--ne-red);">
+            <strong>รวมทั้งหมด</strong>
+            <strong class="tabular" style="color:var(--ne-red);">${filtered.length} รายการ</strong>
+          </div>`;
+      }
+
+      const sample = filtered[0];
+      const sampleEl = document.getElementById('export-sample-event');
+      if (sample) {
+        sampleEl.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <span class="legend-badge theme-${sample.theme}">${sample.icon} ${sample.dateLabel}</span>
+            <span style="color:var(--muted); font-size:11.5px;">${sample.fullDateLabel}</span>
+          </div>
+          <div style="font-weight:800; font-size:14px;">${sample.title}</div>
+          <div style="color:var(--muted); line-height:1.5;">
+            • ${sample.subtitle}<br/>
+            • ${sample.tip}<br/>
+            • <strong>VALARM:</strong> ${eveLabel} และเช้า ${state.alertPrefs.morningTime || '07:00'} น.
+          </div>`;
+      } else {
+        sampleEl.innerHTML = '<div style="color:var(--muted);">ไม่มีรายการสำหรับช่วงเวลานี้</div>';
+      }
+    },
+
+    exportBulkICS() {
+      const days = Number(document.getElementById('export-range').value || 90);
+      const startToday = new Date(todayObj.getFullYear(), todayObj.getMonth(), todayObj.getDate());
+      const scan = NE.Alerts.scanUpcomingAlerts(
+        startToday,
+        days,
+        state.profile,
+        state.alertPrefs,
+        getDayBundle
+      );
+      const mutedSet = new Set(state.alertPrefs.mutedKeys || []);
+      const filtered = scan.events.filter((ev) => !mutedSet.has(ev.key));
+      if (!filtered.length) {
+        showToast('⚠️ ไม่มีรายการให้ส่งออก', 'กรุณาเปิดหมวดแจ้งเตือนอย่างน้อย 1 หมวด', 'เข้าไปเปิดในแท็บ "ตั้งค่าการแจ้งเตือน" ก่อนส่งออกครับ', 'tone-blue');
+        return;
+      }
+      const ics = NE.Alerts.buildICS(filtered, state.alertPrefs);
+      NE.Alerts.downloadICS(`nam-eiang-alerts-${days}d.ics`, ics);
+      showToast(
+        '📅 ส่งออกปฏิทินสำเร็จ!',
+        `ดาวน์โหลด ${filtered.length} วันสำคัญ (${days} วันข้างหน้า)`,
+        'แตะไฟล์ nam-eiang-alerts.ics เพื่อนำเข้า Apple Calendar หรือ Google Calendar ได้เลยครับ',
+        'tone-good'
+      );
     },
 
     switchScience(sci) {
@@ -620,6 +1055,15 @@
 
   global.App = App;
 
+  // Close bell popover when clicking outside
+  document.addEventListener('click', (e) => {
+    const wrap = document.querySelector('.bell-wrap');
+    const pop = document.getElementById('bell-popover');
+    if (wrap && pop && !pop.classList.contains('hidden') && !wrap.contains(e.target)) {
+      pop.classList.add('hidden');
+    }
+  });
+
   // Keyboard arrow navigation for tearing daily sheets
   document.addEventListener('keydown', (e) => {
     const modalOpen = !document.getElementById('profile-modal').classList.contains('hidden');
@@ -627,8 +1071,13 @@
       if (e.key === 'Escape') App.closeProfileModal();
       return;
     }
+    if (e.key === 'Escape') {
+      App.closeBellPopover();
+      return;
+    }
     const tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (state.view === 'alerts') return;
     if (e.key === 'ArrowLeft') App.stepDate(-1);
     if (e.key === 'ArrowRight') App.stepDate(1);
   });
