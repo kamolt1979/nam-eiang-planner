@@ -11,7 +11,112 @@
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
-  <div class="app-shell">
+  <!-- ========================================================= -->
+  <!-- AUTHENTICATION GATE (LOGIN / CREATE ACCOUNT)              -->
+  <!-- ========================================================= -->
+  <div id="auth-screen" class="auth-screen gn-dot-canvas">
+    <div class="auth-card">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
+        <div class="brand">
+          <div class="brand-mark">P</div>
+          <div>
+            <div class="brand-title">Planora</div>
+            <div class="brand-sub">Minimal Daily Planner &amp; Nam Eiang Almanac</div>
+          </div>
+        </div>
+        <span class="score-pill mid" style="font-size:11px;">Account &amp; Profile</span>
+      </div>
+
+      <div class="segmented" style="width:100%; display:grid; grid-template-columns:1fr 1fr; margin-bottom:14px;" role="tablist">
+        <button id="auth-tab-login" type="button" class="active" onclick="DashboardUI.switchAuthTab('login')">🔐 เข้าสู่ระบบ</button>
+        <button id="auth-tab-register" type="button" onclick="DashboardUI.switchAuthTab('register')">✨ สร้างบัญชีใหม่</button>
+      </div>
+
+      <div id="auth-error-box" class="auth-error hidden" role="alert"></div>
+
+      <!-- FORM 1: LOGIN -->
+      <form id="auth-form-login" onsubmit="event.preventDefault(); DashboardUI.handleLogin(this);" style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label class="field-label" for="login-username">ชื่อผู้ใช้ (Username)</label>
+          <input id="login-username" name="username" class="field-input" type="text" placeholder="เช่น demo" autocomplete="username" required />
+        </div>
+        <div>
+          <label class="field-label" for="login-password">รหัสผ่าน (Password)</label>
+          <input id="login-password" name="password" class="field-input" type="password" placeholder="••••••" autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; padding:10px; font-size:14px;">เข้าสู่ระบบ →</button>
+
+        <div class="info-box" style="font-size:12px; display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span style="color:var(--muted);">บัญชีทดลองพร้อมข้อมูลตัวอย่าง:</span>
+            <button type="button" class="link-btn" onclick="DashboardUI.fillLoginUsername('demo')">กรอก demo / 123456 อัตโนมัติ</button>
+          </div>
+          <div>
+            <div style="color:var(--muted); margin-bottom:5px;">บัญชีที่มีในเครื่องนี้ (คลิกเพื่อเลือก):</div>
+            <div id="auth-saved-users" class="filter-chips"></div>
+          </div>
+        </div>
+      </form>
+
+      <!-- FORM 2: REGISTER -->
+      <form id="auth-form-register" class="hidden" onsubmit="event.preventDefault(); DashboardUI.handleRegister(this);" style="display:flex; flex-direction:column; gap:11px;">
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label" for="reg-username">Username (3–24 ตัวอักษร)</label>
+            <input id="reg-username" name="username" class="field-input" type="text" placeholder="a-z, 0-9, _, -" autocomplete="username" required />
+          </div>
+          <div>
+            <label class="field-label" for="reg-display-name">ชื่อที่แสดง (Display Name)</label>
+            <input id="reg-display-name" name="displayName" class="field-input" type="text" placeholder="เช่น กมล" required />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label" for="reg-password">รหัสผ่าน (อย่างน้อย 4 ตัว)</label>
+            <input id="reg-password" name="password" class="field-input" type="password" autocomplete="new-password" required />
+          </div>
+          <div>
+            <label class="field-label" for="reg-confirm-password">ยืนยันรหัสผ่าน</label>
+            <input id="reg-confirm-password" name="confirmPassword" class="field-input" type="password" autocomplete="new-password" required />
+          </div>
+        </div>
+
+        <div style="border-top:1px dashed var(--border-strong); padding-top:10px;">
+          <div style="font-size:12px; font-weight:800; margin-bottom:6px;">🧧 ข้อมูลวันเกิด (เพื่อคำนวณดิถีปาจื่อ • ราศี • ลัคนา อัตโนมัติ)</div>
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label" for="reg-birth-date">วันเดือนปีเกิด (ค.ศ.)</label>
+              <input id="reg-birth-date" name="birthDate" class="field-input" type="date" value="1992-11-28" oninput="DashboardUI.previewRegisterAstro()" />
+            </div>
+            <div>
+              <label class="field-label" for="reg-birth-time">
+                <span>เวลาเกิด</span>
+                <label style="font-weight:400; color:var(--muted); display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
+                  <input id="reg-unknown-time" name="unknownTime" type="checkbox" onchange="DashboardUI.previewRegisterAstro()" />
+                  <span>ไม่ทราบเวลา</span>
+                </label>
+              </label>
+              <input id="reg-birth-time" name="birthTime" class="field-input" type="time" value="09:30" oninput="DashboardUI.previewRegisterAstro()" />
+            </div>
+          </div>
+          <div style="margin-top:8px;">
+            <label class="field-label" for="reg-birth-place">จังหวัดที่เกิด</label>
+            <select id="reg-birth-place" name="placeKey" class="field-input" onchange="DashboardUI.previewRegisterAstro()"></select>
+          </div>
+          <div id="reg-astro-preview" style="margin-top:8px; font-size:12px; color:var(--accent); font-weight:700; background:var(--accent-soft); padding:7px 10px; border-radius:8px;"></div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%; padding:10px; font-size:14px;">สร้างบัญชีและเริ่มใช้งาน →</button>
+      </form>
+
+      <div style="margin-top:14px; text-align:center; font-size:11.5px; color:var(--muted);">
+        รหัสผ่านเข้ารหัสด้วย Salted SHA-256 และแยกข้อมูลรายผู้ใช้ในเครื่อง (พร้อมปุ่ม Backup JSON)
+      </div>
+    </div>
+  </div>
+
+  <div id="app-shell-root" class="app-shell hidden">
 
     <!-- LEFT SIDEBAR (Minimalist Planner-First Shell) -->
     <aside class="sidebar">
@@ -27,12 +132,19 @@
         <nav style="margin-top: 14px;">
           <div class="nav-section-label">Workspace</div>
           <div class="nav-list">
-            <button id="nav-planner" class="nav-btn active" onclick="App.switchView('planner')">
+            <button id="nav-dashboard" class="nav-btn active" onclick="App.switchView('dashboard')">
+              <span>📊 Dashboard</span>
+            </button>
+            <button id="nav-planner" class="nav-btn" onclick="App.switchView('planner')">
               <span>✨ Today's Planner</span>
               <span id="sidebar-planner-badge" class="badge-mvp tabular">0</span>
             </button>
+            <button id="nav-records" class="nav-btn" onclick="App.switchView('records')">
+              <span>🗂️ Daily Records</span>
+              <span id="sidebar-records-badge" class="badge-mvp tabular">0</span>
+            </button>
             <button class="nav-btn" onclick="PlannerUI.openWeeklyReview()">
-              <span>📊 Weekly Review</span>
+              <span>📈 Weekly Review</span>
             </button>
           </div>
 
@@ -46,17 +158,27 @@
               <span id="sidebar-alert-badge" class="badge-mvp tabular">0</span>
             </button>
           </div>
+
+          <div class="nav-section-label">Account</div>
+          <div class="nav-list">
+            <button id="nav-profile" class="nav-btn" onclick="App.switchView('profile')">
+              <span>👤 Manage Profile</span>
+            </button>
+            <button class="nav-btn" style="color:var(--error);" onclick="DashboardUI.handleLogout()">
+              <span>🚪 ออกจากระบบ</span>
+            </button>
+          </div>
         </nav>
       </div>
 
-      <!-- Auto-Calculated User Birth Profile Card -->
+      <!-- Auto-Calculated User Profile Card -->
       <div class="profile-card">
         <div class="profile-card-head">
           <span>My Profile</span>
-          <span class="profile-status">● Auto</span>
+          <span class="profile-status">● Online</span>
         </div>
         <div id="sidebar-profile-summary" class="profile-lines"></div>
-        <button class="btn" onclick="App.openProfileModal()">⚙️ ตั้งค่าวันเดือนปีเกิด</button>
+        <button class="btn" onclick="App.switchView('profile')">⚙️ จัดการโปรไฟล์ &amp; วันเกิด</button>
       </div>
     </aside>
 
@@ -80,9 +202,10 @@
           </button>
 
           <div class="segmented" role="tablist">
-            <button id="tab-view-planner" class="active" onclick="App.switchView('planner')">✨ Planner</button>
+            <button id="tab-view-dashboard" class="active" onclick="App.switchView('dashboard')">📊 Dashboard</button>
+            <button id="tab-view-planner" onclick="App.switchView('planner')">✨ Planner</button>
+            <button id="tab-view-records" onclick="App.switchView('records')">🗂️ Records</button>
             <button id="tab-view-nameiang" onclick="App.switchView('nameiang')">🧧 น่ำเอี๊ยง</button>
-            <button id="tab-view-alerts" onclick="App.switchView('alerts')">🔔 แจ้งเตือน</button>
           </div>
 
           <!-- Topbar Bell Quick Popover Trigger -->
@@ -104,9 +227,220 @@
             </div>
           </div>
 
-          <button class="btn mobile-only" onclick="App.openProfileModal()">👤 ดวงฉัน</button>
+          <button class="btn mobile-only" onclick="App.switchView('profile')">👤 โปรไฟล์</button>
+          <button class="btn mobile-only" style="color:var(--error);" onclick="DashboardUI.handleLogout()" title="ออกจากระบบ">🚪</button>
         </div>
       </header>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 1: EXECUTIVE DASHBOARD                               -->
+      <!-- ========================================================= -->
+      <main id="view-dashboard" class="content-wrap gn-dot-canvas" style="flex:1; max-width:none;">
+        <div style="max-width:1320px; margin:0 auto; display:flex; flex-direction:column; gap:16px;">
+          <!-- Hero Greeting Bar -->
+          <section id="dash-greeting" class="card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;"></section>
+
+          <!-- 4 KPI Cards -->
+          <section id="dash-kpis" class="kpi-grid"></section>
+
+          <!-- 7-Day Trend + Breakdown -->
+          <section class="dash-grid">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3 class="card-title">📈 สถิติการทำงาน 7 วันล่าสุด (คลิกวันเพื่อเปิด Planner)</h3>
+                  <p class="card-sub">เปรียบเทียบอัตราความสำเร็จของงานร่วมกับธีมวันน่ำเอี๊ยงและอารมณ์ประจำวัน</p>
+                </div>
+                <button class="link-btn" onclick="PlannerUI.openWeeklyReview()">ดูรีวิวสัปดาห์ละเอียด →</button>
+              </div>
+              <div id="dash-7day-chart" class="weekly-bars"></div>
+            </div>
+
+            <div class="card" style="display:flex; flex-direction:column; gap:12px;">
+              <div>
+                <h3 class="card-title">🏷️ สัดส่วนงานตามหมวดหมู่ &amp; ระดับความสำคัญ</h3>
+                <p class="card-sub">ภาพรวมงานทั้งหมดในบัญชีของคุณ</p>
+              </div>
+              <div id="dash-tag-breakdown" style="display:flex; flex-direction:column; gap:8px;"></div>
+              <div style="border-top:1px dashed var(--border-strong); padding-top:10px;">
+                <div style="font-size:12px; font-weight:800; margin-bottom:6px;">ระดับความสำคัญ (Priority)</div>
+                <div id="dash-prio-breakdown" class="auto-preview-grid"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Recent Daily Records -->
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">🗂️ Daily Planner Records ล่าสุด</h3>
+                <p class="card-sub">แก้ไขหรือเปิดดูบันทึกแผนงานรายวันย้อนหลังและล่วงหน้า</p>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button class="btn btn-primary" onclick="DashboardUI.openRecordModal('')">+ สร้าง Record ใหม่</button>
+                <button class="btn" onclick="App.switchView('records')">จัดการทั้งหมด (CRUD) →</button>
+              </div>
+            </div>
+            <div id="dash-recent-records" style="display:flex; flex-direction:column; gap:8px;"></div>
+          </section>
+        </div>
+      </main>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 2: DAILY PLANNER RECORDS (FULL CRUD)                 -->
+      <!-- ========================================================= -->
+      <main id="view-records" class="content-wrap gn-dot-canvas hidden" style="flex:1; max-width:none;">
+        <div style="max-width:1320px; margin:0 auto; display:flex; flex-direction:column; gap:14px;">
+          <div class="filter-bar" style="margin-bottom:0;">
+            <div>
+              <h2 style="margin:0; font-size:17px; font-weight:900;">🗂️ จัดการ Daily Planner Records (CRUD)</h2>
+              <div id="records-count-label" style="font-size:12px; color:var(--muted); margin-top:2px;">แสดง 0 บันทึก</div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+              <input type="search" class="field-input" style="width:220px;" placeholder="🔍 ค้นหาชื่อวัน, บันทึก, งาน..." oninput="DashboardUI.setRecordSearch(this.value)" />
+              <select class="field-input" style="width:auto;" onchange="DashboardUI.setRecordStatusFilter(this.value)" aria-label="กรองตามสถานะ">
+                <option value="all">สถานะ: ทั้งหมด</option>
+                <option value="planned">วางแผนไว้</option>
+                <option value="in_progress">กำลังดำเนินการ</option>
+                <option value="completed">เสร็จสมบูรณ์</option>
+                <option value="rest">วันพักผ่อน</option>
+              </select>
+              <select class="field-input" style="width:auto;" onchange="DashboardUI.setRecordThemeFilter(this.value)" aria-label="กรองตามธีมวันน่ำเอี๊ยง">
+                <option value="all">ธีมน่ำเอี๊ยง: ทั้งหมด</option>
+                <option value="auspicious">⭐ วันมงคล</option>
+                <option value="inauspicious">🔵 วันไม่มงคล</option>
+                <option value="weekday">วันธรรมดา</option>
+                <option value="weekend">เสาร์–อาทิตย์</option>
+              </select>
+              <button class="btn btn-primary" onclick="DashboardUI.openRecordModal('')">+ สร้าง Record ใหม่</button>
+            </div>
+          </div>
+
+          <section id="records-crud-list" style="display:flex; flex-direction:column; gap:10px;"></section>
+        </div>
+      </main>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 3: MANAGE USER PROFILE                               -->
+      <!-- ========================================================= -->
+      <main id="view-profile" class="content-wrap gn-dot-canvas hidden" style="flex:1; max-width:none;">
+        <div style="max-width:1100px; margin:0 auto; display:flex; flex-direction:column; gap:16px;">
+          <div class="filter-bar" style="margin-bottom:0;">
+            <div>
+              <h2 style="margin:0; font-size:17px; font-weight:900;">👤 จัดการโปรไฟล์ผู้ใช้ &amp; ดวงชะตาส่วนตัว</h2>
+              <div style="font-size:12px; color:var(--muted); margin-top:2px;">ชื่อผู้ใช้: <strong id="prof-username-readonly">@demo</strong> • ข้อมูลถูกแยกเฉพาะบัญชีของคุณ</div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn" onclick="App.switchView('dashboard')">← กลับ Dashboard</button>
+              <button class="btn btn-primary" onclick="DashboardUI.saveProfilePage()">💾 บันทึกการเปลี่ยนแปลง</button>
+            </div>
+          </div>
+
+          <div class="profile-page-grid">
+            <!-- Left: General Info + Birth Data -->
+            <div style="display:flex; flex-direction:column; gap:14px;">
+              <section class="card" style="display:flex; flex-direction:column; gap:12px;">
+                <h3 class="card-title">ข้อมูลทั่วไป &amp; รูปโปรไฟล์</h3>
+                <div class="form-grid-2">
+                  <div>
+                    <label class="field-label" for="prof-display-name">ชื่อที่แสดง (Display Name)</label>
+                    <input id="prof-display-name" class="field-input" type="text" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="prof-email">อีเมล (ไม่บังคับ)</label>
+                    <input id="prof-email" class="field-input" type="email" placeholder="you@example.com" />
+                  </div>
+                </div>
+                <div>
+                  <label class="field-label" for="prof-bio">คำอธิบาย / เป้าหมายส่วนตัว (Bio)</label>
+                  <input id="prof-bio" class="field-input" type="text" placeholder="เช่น โฟกัสงานสำคัญและรักษาสมดุลชีวิต" />
+                </div>
+                <div>
+                  <div class="field-label">เลือกไอคอน Avatar</div>
+                  <div id="prof-avatar-picker" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+                </div>
+                <div>
+                  <div class="field-label">สีพื้นหลัง Avatar</div>
+                  <div id="prof-color-picker" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+                </div>
+              </section>
+
+              <section class="card" style="display:flex; flex-direction:column; gap:12px;">
+                <div>
+                  <h3 class="card-title">🧧 วันเดือนปีเกิด (คำนวณดิถีปาจื่อ • ราศี • ลัคนา อัตโนมัติ)</h3>
+                  <p class="card-sub">ใช้เชื่อมกับโมดูลปฏิทินน่ำเอี๊ยง 4 ศาสตร์ และแจ้งเตือนวันชงส่วนตัว</p>
+                </div>
+                <div class="form-grid-2">
+                  <div>
+                    <label class="field-label" for="prof-birth-date">วันเดือนปีเกิด (ค.ศ.)</label>
+                    <input id="prof-birth-date" class="field-input" type="date" oninput="DashboardUI.previewProfilePageAstro()" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="prof-birth-time">
+                      <span>เวลาเกิด (24 ชม.)</span>
+                      <label style="font-weight:400; color:var(--muted); display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
+                        <input id="prof-unknown-time" type="checkbox" onchange="DashboardUI.previewProfilePageAstro()" />
+                        <span>ไม่ทราบเวลา</span>
+                      </label>
+                    </label>
+                    <input id="prof-birth-time" class="field-input" type="time" oninput="DashboardUI.previewProfilePageAstro()" />
+                  </div>
+                </div>
+                <div>
+                  <label class="field-label" for="prof-birth-place">จังหวัด / สถานที่เกิด</label>
+                  <select id="prof-birth-place" class="field-input" onchange="DashboardUI.previewProfilePageAstro()"></select>
+                </div>
+                <div id="prof-astro-preview" class="auto-preview-grid"></div>
+                <div style="display:flex; justify-content:flex-end;">
+                  <button class="btn btn-primary" onclick="DashboardUI.saveProfilePage()">💾 บันทึกโปรไฟล์และคำนวณดวงใหม่</button>
+                </div>
+              </section>
+            </div>
+
+            <!-- Right: Security + Backup + Account Danger Zone -->
+            <div style="display:flex; flex-direction:column; gap:14px;">
+              <section class="card">
+                <h3 class="card-title" style="margin-bottom:10px;">🔒 เปลี่ยนรหัสผ่าน</h3>
+                <form onsubmit="event.preventDefault(); DashboardUI.handleChangePassword(this);" style="display:flex; flex-direction:column; gap:10px;">
+                  <div>
+                    <label class="field-label" for="pw-old">รหัสผ่านปัจจุบัน</label>
+                    <input id="pw-old" name="oldPassword" class="field-input" type="password" required />
+                  </div>
+                  <div>
+                    <label class="field-label" for="pw-new">รหัสผ่านใหม่ (อย่างน้อย 4 ตัวอักษร)</label>
+                    <input id="pw-new" name="newPassword" class="field-input" type="password" required />
+                  </div>
+                  <div>
+                    <label class="field-label" for="pw-confirm">ยืนยันรหัสผ่านใหม่</label>
+                    <input id="pw-confirm" name="confirmPassword" class="field-input" type="password" required />
+                  </div>
+                  <button type="submit" class="btn btn-primary">อัปเดตรหัสผ่าน</button>
+                </form>
+              </section>
+
+              <section class="card" style="display:flex; flex-direction:column; gap:10px;">
+                <h3 class="card-title">📦 สำรอง &amp; ย้ายข้อมูลทั้งบัญชี (JSON)</h3>
+                <p class="card-sub" style="margin:0;">ส่งออกโปรไฟล์ งาน Daily Records Templates และการตั้งค่าแจ้งเตือนทั้งหมดเพื่อเก็บไว้หรือย้ายเครื่อง</p>
+                <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                  <button class="btn" onclick="DashboardUI.exportAccountJSON()">📤 Export Account JSON</button>
+                  <label class="btn" style="cursor:pointer;">
+                    📥 Import Account JSON
+                    <input type="file" accept=".json,application/json" style="display:none;" onchange="DashboardUI.importAccountJSON(this)" />
+                  </label>
+                </div>
+              </section>
+
+              <section class="card" style="border-color:rgba(220,38,38,0.35); display:flex; flex-direction:column; gap:10px;">
+                <h3 class="card-title" style="color:var(--error);">⚠️ จัดการเซสชันและบัญชี</h3>
+                <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                  <button class="btn" onclick="DashboardUI.handleLogout()">🚪 ออกจากระบบ</button>
+                  <button class="btn" style="color:var(--error); border-color:rgba(220,38,38,0.4);" onclick="DashboardUI.handleDeleteAccount()">🗑️ ลบบัญชีนี้ถาวร</button>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </main>
 
       <!-- ========================================================= -->
       <!-- ADD-ON MODULE: NAM EIANG & 4 SCIENCES (FULL DAILY+MONTHLY)-->
@@ -525,7 +859,7 @@
       <!-- ========================================================= -->
       <!-- HERO VIEW: MINIMALIST PLANNER & VISUAL TEMPLATE STUDIO    -->
       <!-- ========================================================= -->
-      <main id="view-planner" class="content-wrap gn-dot-canvas" style="flex:1; max-width:none;">
+      <main id="view-planner" class="content-wrap gn-dot-canvas hidden" style="flex:1; max-width:none;">
         <div style="max-width:1320px; margin:0 auto;">
         <!-- 3-Day Short Brief Context Strip (Yesterday | Selected Day | Tomorrow) -->
         <section id="planner-3day-strip" class="three-day-strip" aria-label="สรุปย่อเมื่อวาน วันนี้ และพรุ่งนี้"></section>
@@ -824,6 +1158,97 @@
     </div>
   </div>
 
+  <!-- DAILY RECORD CREATE / EDIT MODAL (CRUD) -->
+  <div id="record-crud-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rec-modal-title">
+    <div class="modal-card" style="max-width:620px; max-height:90vh; overflow-y:auto;">
+      <div class="modal-head">
+        <div>
+          <h3 id="rec-modal-title" style="margin:0; font-size:16px; font-weight:800;">➕ สร้าง Daily Planner Record</h3>
+          <p style="margin:3px 0 0; font-size:12px; color:var(--muted);">บันทึกแผนงาน รายการ Task และสรุปประจำวัน (ซิงก์กับ Today's Planner ทันที)</p>
+        </div>
+        <button class="btn btn-icon" onclick="DashboardUI.closeRecordModal()" aria-label="ปิด">✕</button>
+      </div>
+
+      <div class="form-grid-2">
+        <div>
+          <label class="field-label" for="rec-date">วันที่ (Date)</label>
+          <input id="rec-date" class="field-input" type="date" />
+        </div>
+        <div>
+          <label class="field-label" for="rec-status">สถานะประจำวัน</label>
+          <select id="rec-status" class="field-input">
+            <option value="planned">วางแผนไว้ (Planned)</option>
+            <option value="in_progress">กำลังดำเนินการ (In Progress)</option>
+            <option value="completed">เสร็จสมบูรณ์ (Completed)</option>
+            <option value="rest">วันพักผ่อน (Rest Day)</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="field-label" for="rec-title">หัวข้อ / โฟกัสหลักของวัน</label>
+        <input id="rec-title" class="field-input" type="text" placeholder="เช่น ปิดงาน Sprint และสรุปงบประจำเดือน" />
+      </div>
+
+      <div class="form-grid-3">
+        <div>
+          <label class="field-label" for="rec-mood">อารมณ์ (Mood)</label>
+          <select id="rec-mood" class="field-input">
+            <option value="great">😄 เยี่ยม</option>
+            <option value="good">🙂 ดี</option>
+            <option value="neutral">😐 ปกติ</option>
+            <option value="tired">😴 ล้า</option>
+            <option value="stressed">😤 เครียด</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="rec-water">ดื่มน้ำ (0–8 แก้ว)</label>
+          <input id="rec-water" class="field-input" type="number" min="0" max="8" value="0" />
+        </div>
+        <div>
+          <label class="field-label" for="rec-energy">ระดับพลังงาน (1–5)</label>
+          <input id="rec-energy" class="field-input" type="number" min="1" max="5" value="3" />
+        </div>
+      </div>
+
+      <!-- Inline Task Management for that Day -->
+      <div class="info-box" style="display:flex; flex-direction:column; gap:8px;">
+        <div style="font-size:12.5px; font-weight:800;">☑️ รายการงาน (Tasks) ประจำวันนี้</div>
+        <div id="rec-modal-tasks" style="display:flex; flex-direction:column; gap:6px;"></div>
+        <div style="display:flex; gap:6px;">
+          <input id="rec-new-task-title" class="field-input" type="text" placeholder="+ เพิ่มงานใหม่ในวันนี้..." onkeydown="if(event.key==='Enter'){event.preventDefault(); DashboardUI.addDraftTask();}" />
+          <select id="rec-new-task-prio" class="field-input" style="width:76px; flex-shrink:0;">
+            <option value="P1">P1</option>
+            <option value="P2" selected>P2</option>
+            <option value="P3">P3</option>
+            <option value="P4">P4</option>
+          </select>
+          <button type="button" class="btn" onclick="DashboardUI.addDraftTask()">เพิ่ม</button>
+        </div>
+      </div>
+
+      <div>
+        <label class="field-label" for="rec-notes">บันทึกประจำวัน (Daily Notes)</label>
+        <textarea id="rec-notes" class="field-input" rows="2" placeholder="สรุปเหตุการณ์ สิ่งที่เรียนรู้ หรือข้อสังเกตของวัน..."></textarea>
+      </div>
+
+      <div>
+        <label class="field-label" for="rec-gratitude">สิ่งที่ขอบคุณวันนี้ (Gratitude)</label>
+        <input id="rec-gratitude" class="field-input" type="text" placeholder="เรื่องดี ๆ ที่เกิดขึ้นวันนี้..." />
+      </div>
+
+      <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+        <input id="rec-shutdown" type="checkbox" style="accent-color:var(--accent);" />
+        <span>✅ ปิดวันเรียบร้อยแล้ว (Daily Shutdown Completed)</span>
+      </label>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px; border-top:1px solid var(--border); padding-top:12px;">
+        <button class="btn" onclick="DashboardUI.closeRecordModal()">ยกเลิก</button>
+        <button class="btn btn-primary" onclick="DashboardUI.saveRecordModal()">💾 บันทึก Daily Record</button>
+      </div>
+    </div>
+  </div>
+
   <!-- WEEKLY REVIEW MODAL -->
   <div id="weekly-review-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card" style="max-width:680px;">
@@ -840,12 +1265,14 @@
 
   <!-- Modular Zero-Build Scripts (work on GitHub Pages, HTTP, and offline file://) -->
   <script src="js/astro-core.js"></script>
+  <script src="js/auth-store.js"></script>
   <script src="js/bazi-engine.js"></script>
   <script src="js/nam-eiang-engine.js"></script>
   <script src="js/thaksa-and-79.js"></script>
   <script src="js/alerts-engine.js"></script>
   <script src="js/planner-engine.js"></script>
   <script src="js/planner-ui.js"></script>
+  <script src="js/dashboard-records-ui.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

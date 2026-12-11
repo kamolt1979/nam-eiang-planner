@@ -1,31 +1,32 @@
-# ปฏิทินน่ำเอี๊ยง & โหราศาสตร์ 4 ศาสตร์ (Nam Eiang Astro Planner — MVP)
+# Planora — Minimalist Daily Planner & Nam Eiang Almanac
 
-เว็บแอพปฏิทินน่ำเอี๊ยง (รายวันแบบแผ่นฉีก + รายเดือนแบบปฏิทินแขวน) ที่ออกแบบเป็นโมดูลแรก (MVP) สำหรับขยายต่อเป็นระบบ **To-Do List & Life Planner** ในอนาคต
+เว็บแอพ **Daily Planner สไตล์ Minimalist (Trello + GoodNotes)** พร้อมระบบบัญชีผู้ใช้, Executive Dashboard, Daily Records CRUD, Visual Template Studio และโมดูล **ปฏิทินน่ำเอี๊ยง 4 ศาสตร์** ครบฟังก์ชันในเมนู
 
-## ฟีเจอร์หลัก (MVP v1.0)
-- **กราฟิกปฏิทินน่ำเอี๊ยงแท้ ๆ:** แผ่นฉีกรายวันตัวเลขวันที่ขนาดใหญ่ชัดเจน พร้อมข้างขึ้น-ข้างแรมไทย, จันทรคติจีน, วันพระ/วันโกน, วันชิวอิก/จับโหงว และเทศกาลสำคัญ
-- **ข้อมูลน่ำเอี๊ยงคำนวณจริงทุกวัน/ทุกปี:**
-  - 12 วันจักรพรรดิ (`建除十二神`) กำหนดสิ่งที่เหมาะทำ (`宜`) และควรงดเว้น (`忌`)
-  - ชงประจำวัน + ทิศชง + แจ้งเตือนเมื่อตรงกับปีนักษัตรของคุณ
-  - ทิศมงคลประจำวัน (ทิศโชคลาภ / อุปถัมภ์ / เทพเจ้าความสุข)
-  - ยามมงคลประจำวัน (12 ชั่วยาม)
-  - สีมงคลประจำวัน (การงาน/เดช, การเงิน/ศรี, อุปถัมภ์/มนตรี และกาลกิณี)
-  - แถบเลขนำโชคท้ายแผ่นน่ำเอี๊ยง (`吉祥數字`) พร้อมไฮไลต์พิเศษวันที่ 1 และ 16 ของทุกเดือน
-- **คำบรรยายสรุปประจำวัน (3 บรรทัด):** ผสานผลลัพธ์จากทั้ง 4 ศาสตร์ไว้บนพื้นสีขาวในใบปฏิทินรายวันและหน้าพรีวิวรายเดือน
-- **ผสาน 3 ศาสตร์เสริม:**
-  - **ปาจื่อ (BaZi / 四柱八字):** เสาปี, เสาเดือน (ตาม 24 สารทจีน), เสาวัน, เสายาม, สมดุลเบญจธาตุ และสิบเทพ (`十神`) เทียบกับดิถีเจ้าชะตา
-  - **มหาทักษา (Maha Thaksa):** ผัง 8 ทิศ 3×3 เทียบวันเกิด (ตัดวัน 06:00 น. และแยกพุธกลางวัน/ราหู)
-  - **เลข 7 ตัว 9 ฐาน:** ตารางฐาน 1–4 และสลับดูครบ 9 ฐาน พร้อมชี้ภพเด่นและข้อควรระวัง
-- **คำนวณดวงส่วนตัวอัตโนมัติ:** กรอกเฉพาะวันเกิด เวลาเกิด และจังหวัดเกิด (รองรับ 25 จังหวัดในไทย) แอพคำนวณ **ดิถีปาจื่อ**, **ราศี (นิรายนะ)**, **ลัคนา (นิรายนะ)**, วันเกิดมหาทักษา และปีนักษัตรให้อัตโนมัติ พร้อมบันทึกไว้ใน `localStorage`
-- **Bento Planner & Custom Template Studio (Phase 2):**
-  - แถบ **Short Brief 3 วัน (เมื่อวาน • วันนี้ • พรุ่งนี้)** พร้อมปุ่มดึงงานค้างจากเมื่อวานเข้าวันนี้ในคลิกเดียว และพรีวิววันชง/วันมงคลของพรุ่งนี้
-  - **12-Column Responsive Bento Grid** (รองรับ Desktop, Tablet, Mobile) ลากวางสลับตำแหน่ง ปรับความกว้าง (`1/3`, `1/2`, `2/3`, เต็มจอ) เปลี่ยนชื่อหัวการ์ด และบันทึกเป็น Custom Template ได้ไม่จำกัด พร้อม Export/Import JSON
-  - **11 Built-in Widgets:** Top 3 Priorities, To-Do & Quick Inbox (Priority/Tag/Subtasks/Recurring), Hourly Timeblock (+ แถบยามมงคลน่ำเอี๊ยง & Export `.ics`), Eisenhower Matrix, Pomodoro Focus Timer, Flexible Habit Tracker, Water & Mood Check-in, Daily Notes & Evening Shutdown, Mini น่ำเอี๊ยง, สรุปดวง 3 บรรทัด และ Countdown เป้าหมาย
-  - **Weekly Review Modal:** สรุปกราฟงานสำเร็จ 7 วัน เทียบธีมสีวันน่ำเอี๊ยง รอบ Pomodoro และ Habit รายสัปดาห์
-- **ศูนย์แจ้งเตือนวันสำคัญ (Phase 3):**
-  - ไทม์ไลน์วันสำคัญ 30 วันข้างหน้า (วันพระ/วันโกน, วันชิวอิก/จับโหงว/ไหว้เจ้าพร้อมไกด์ของไหว้, วันชงส่วนตัว/กาลกิณี, วันมหามงคล, วันเลขเด่น 1/16)
-  - ปุ่มกระดิ่ง `🔔` บน Topbar และแถบเตือนล่วงหน้า 48 ชม. บนหน้ารายวัน
-  - รองรับ Browser Notification (Morning Brief) และ **ส่งออกไฟล์ปฏิทิน `.ics` (RFC-5545 + VALARM)** เข้า Apple Calendar / Google Calendar (30 / 90 / 365 วัน หรือรายเหตุการณ์)
+## บัญชีทดลอง (Demo Account)
+- **Username:** `demo`
+- **Password:** `123456`
+- หรือกด **"✨ สร้างบัญชีใหม่"** เพื่อสมัครบัญชีส่วนตัวและกรอกวันเกิดให้แอพคำนวณดิถี ราศี ลัคนา ให้อัตโนมัติ
+
+## ฟีเจอร์หลัก
+- **ระบบล็อกอิน & จัดการโปรไฟล์ผู้ใช้ (Account & Profile):**
+  - เข้าสู่ระบบและสร้างบัญชีด้วย **Username + Password** (เข้ารหัส Salted SHA-256 ฝั่งไคลเอนต์ และแยกพื้นที่เก็บข้อมูล `localStorage` รายบัญชี)
+  - หน้า **Manage Profile**: แก้ไขชื่อแสดงผล, อีเมล, Bio, ไอคอน/สี Avatar, วัน–เวลา–จังหวัดเกิด (คำนวณ **ดิถีปาจื่อ • ราศีนิรายนะ • ลัคนานิรายนะ** สดทันที), เปลี่ยนรหัสผ่าน, **Backup/Restore ทั้งบัญชีเป็น JSON** และลบบัญชี
+- **Executive Dashboard:**
+  - การ์ด KPI 4 ช่อง (งานวันนี้, อัตราสำเร็จ 7 วัน + Streak, Daily Records ทั้งหมด + รอบ Pomodoro, และสถานะน่ำเอี๊ยงวันนี้)
+  - กราฟแท่งความสำเร็จ 7 วันล่าสุดพร้อมธีมวันน่ำเอี๊ยงและ Mood, สัดส่วนงานตามหมวด/Priority และทางลัดเปิด/แก้ไข Daily Records ล่าสุด
+- **Daily Planner Records (Full CRUD):**
+  - **Create / Read / Update / Delete** บันทึกแผนงานประจำวัน (หัวข้อโฟกัส, สถานะ, Mood, น้ำดื่ม, พลังงาน, Notes, Gratitude, Shutdown Checklist และจัดการ Task ภายในวันเดียวกันแบบซิงก์ตรงกับ Today's Planner)
+  - ค้นหาตามคำและกรองตามสถานะวันหรือธีมวันน่ำเอี๊ยง
+- **Today's Planner & Visual Template Studio:**
+  - แถบ **Short Brief 3 วัน (เมื่อวาน • วันนี้ • พรุ่งนี้)** พร้อมปุ่มดึงงานค้างจากเมื่อวานเข้าวันนี้ในคลิกเดียว
+  - **Visual Template Picker** เปลี่ยนทรงหน้ากระดาษได้จริงในคลิกเดียว (`Executive Bento`, `Trello Kanban` ลากข้าม 4 คอลัมน์, `GoodNotes Sheet` สมุด 2 หน้า, `Eisenhower 2×2`, `Balanced Habit`, `Astro-Work Hybrid` และ Custom Templates + Export/Import JSON)
+  - **11 Built-in Widgets**, Pomodoro Focus Timer, Weekly Review Modal และส่งออก Timeblock เป็น `.ics`
+- **Add-on Feature: ปฏิทินน่ำเอี๊ยง & 4 ศาสตร์ (ครบทุกฟังก์ชัน):**
+  - แผ่นฉีกรายวันตัวเลขวันที่ขนาดใหญ่ + ปฏิทินแขวนรายเดือน (4 ธีมสีวัน: ธรรมดา, เสาร์–อาทิตย์, วันมงคล, วันไม่มงคล)
+  - คำบรรยายสรุปประจำวัน 3 บรรทัดบนพื้นสีขาว, 12 วันจักรพรรดิ (`宜`/`忌`), ชงประจำวัน, ทิศมงคล, ยามมงคล, สีมงคล, แถบเลขนำโชค (`吉祥數字` + งวด 1/16)
+  - ผสาน **ปาจื่อ 4 เสา + สิบเทพ**, **มหาทักษา 8 ทิศ** และ **เลข 7 ตัว 9 ฐาน**
+- **ศูนย์แจ้งเตือนวันสำคัญ:**
+  - ไทม์ไลน์ 30 วันข้างหน้า, ปุ่มกระดิ่ง `🔔` บน Topbar, แถบเตือน 48 ชม., Browser Notification และส่งออกไฟล์ `.ics` (RFC-5545 + VALARM)
 
 ## โครงสร้างโปรเจกต์ (Zero-Build Static Webapp)
 ```text
@@ -34,14 +35,16 @@ nam-eiang-planner/
 ├── css/
 │   └── styles.css
 ├── js/
-│   ├── astro-core.js       # ดาราศาสตร์, จันทรคติไทย-จีน, คำนวณดิถี/ราศี/ลัคนา
-│   ├── bazi-engine.js      # ปาจื่อ 4 เสา, เบญจธาตุ, สิบเทพ
-│   ├── nam-eiang-engine.js # 12 วันจักรพรรดิ, ชง, ทิศ, ยาม, สีมงคล, เลขนำโชค
-│   ├── thaksa-and-79.js    # มหาทักษา, เลข 7 ตัว 9 ฐาน, สรุปประจำวัน 3 บรรทัด
-│   ├── alerts-engine.js    # ศูนย์แจ้งเตือน 30 วัน, Browser Push, ส่งออก .ics
-│   ├── planner-engine.js   # Unified Tasks, Habits, Bento Templates, Timeblock .ics
-│   ├── planner-ui.js       # Bento Grid Studio, 11 Widgets, Pomodoro, Weekly Review
-│   └── app.js              # App Shell & Multi-View Controller
+│   ├── astro-core.js           # ดาราศาสตร์, จันทรคติไทย-จีน, คำนวณดิถี/ราศี/ลัคนา
+│   ├── auth-store.js           # ระบบบัญชี, Salted SHA-256, Session, Profile & Backup
+│   ├── bazi-engine.js          # ปาจื่อ 4 เสา, เบญจธาตุ, สิบเทพ
+│   ├── nam-eiang-engine.js     # 12 วันจักรพรรดิ, ชง, ทิศ, ยาม, สีมงคล, เลขนำโชค
+│   ├── thaksa-and-79.js        # มหาทักษา, เลข 7 ตัว 9 ฐาน, สรุปประจำวัน 3 บรรทัด
+│   ├── alerts-engine.js        # ศูนย์แจ้งเตือน 30 วัน, Browser Push, ส่งออก .ics
+│   ├── planner-engine.js       # Unified Tasks, Daily Records CRUD, Dashboard Metrics, Templates
+│   ├── planner-ui.js           # Bento / Kanban / GoodNotes Studio, 11 Widgets, Weekly Review
+│   ├── dashboard-records-ui.js # Auth Gate, Dashboard, Daily Records CRUD & Profile Page UI
+│   └── app.js                  # App Shell & Multi-View Controller
 ├── .nojekyll
 └── README.md
 ```
