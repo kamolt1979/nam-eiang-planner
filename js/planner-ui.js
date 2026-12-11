@@ -13,6 +13,7 @@
 
   let data = P.loadData();
   let tplState = P.loadTemplateState();
+  let plannerMode = 'day'; // 'day' | 'week' | 'month'
   let editMode = false;
   let taskFilter = 'all'; // 'all' | 'pending' | 'done'
   let dragWidgetId = null;
@@ -952,6 +953,331 @@
       .join('');
   }
 
+  /* ---------- 4.5. DAY / WEEK / MONTH VIEW RENDERERS ---------- */
+  function renderPeriodBar(dateIso) {
+    const titleEl = document.getElementById('planner-period-title');
+    const subEl = document.getElementById('planner-period-sub');
+    if (!titleEl || !subEl) return;
+
+    ['day', 'week', 'month'].forEach((m) => {
+      const btn = document.getElementById(`planner-mode-${m}`);
+      const panel = document.getElementById(`planner-panel-${m}`);
+      if (btn) btn.classList.toggle('active', plannerMode === m);
+      if (panel) panel.classList.toggle('hidden', plannerMode !== m);
+    });
+
+    const themeNames = {
+      weekday: 'วันธรรมดา',
+      weekend: 'เสาร์–อาทิตย์',
+      auspicious: 'วันมงคล',
+      inauspicious: 'วันไม่มงคล'
+    };
+
+    if (plannerMode === 'day') {
+      const b = getDayBundleByIso(dateIso);
+      const st = P.getDateStats(data, dateIso);
+      titleEl.textContent = `📅 วัน${b.ne.wdTh} ${C.formatDDMMYYYY(dateIso)}`;
+      subEl.textContent = `Day View • ${themeNames[b.dayTheme]} • งานเสร็จ ${st.done}/${st.total} (${st.pct}%) • ตาราง ${st.scheduledHours} ชม.`;
+    } else if (plannerMode === 'week') {
+      const weekIsos = P.getWeekDatesIso(dateIso);
+      titleEl.textContent = `📆 สัปดาห์ ${C.formatDDMMYYYY(weekIsos[0])} – ${C.formatDDMMYYYY(weekIsos[6])}`;
+      subEl.textContent = 'Week View • ลากการ์ดงานข้ามคอลัมน์วันเพื่อเลื่อนกำหนด หรือเพิ่มงานลงแต่ละวันได้ทันที';
+    } else {
+      const [y, m] = dateIso.split('-').map(Number);
+      const daysInMonth = new Date(y, m, 0).getDate();
+      titleEl.textContent = `🗓️ ${C.MONTHS_TH[m - 1]} ${y} (${C.formatDDMMYYYY(y, m, 1)} – ${C.formatDDMMYYYY(y, m, daysInMonth)})`;
+      subEl.textContent = 'Month View • คลิกวันเพื่อจัดการงานด้านขวา ลากงานไปวางข้ามวัน หรือดับเบิลคลิกเพื่อเปิด Day View';
+    }
+  }
+
+  function renderWeekView(dateIso) {
+    const summaryEl = document.getElementById('planner-week-summary');
+    const boardEl = document.getElementById('planner-week-board');
+    if (!summaryEl || !boardEl) return;
+
+    const weekIsos = P.getWeekDatesIso(dateIso);
+    const todayIso = P.toIso(new Date());
+    const shortDays = ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.', 'อา.'];
+    const themeNames = {
+      weekday: 'ธรรมดา',
+      weekend: 'หยุด',
+      auspicious: 'มงคล',
+      inauspicious: 'ระวัง'
+    };
+
+    let sumDone = 0;
+    let sumTotal = 0;
+    let sumHours = 0;
+    let auspiciousCnt = 0;
+    let cautionCnt = 0;
+
+    const colsHtml = weekIsos
+      .map((iso, idx) => {
+        const b = getDayBundleByIso(iso);
+        const tasks = P.getTasksForDate(data, iso).sort((a, z) => {
+          if (a.done !== z.done) return a.done ? 1 : -1;
+          const ha = a.startHour !== null && a.startHour !== undefined ? a.startHour : 99;
+          const hz = z.startHour !== null && z.startHour !== undefined ? z.startHour : 99;
+          if (ha !== hz) return ha - hz;
+          return (a.priority || 'P2').localeCompare(z.priority || 'P2');
+        });
+        const st = P.getDateStats(data, iso);
+        sumDone += st.done;
+        sumTotal += st.total;
+        sumHours += st.scheduledHours;
+        if (b.dayTheme === 'auspicious') auspiciousCnt++;
+        if (b.dayTheme === 'inauspicious') cautionCnt++;
+
+        const isSel = iso === dateIso;
+        const isToday = iso === todayIso;
+
+        const cardsHtml = tasks.length
+          ? tasks
+              .map(
+                (t) => `
+                <div class="week-task-card ${t.done ? 'done' : ''}" draggable="true" ondragstart="PlannerUI.onKanbanDragStart(event, '${t.id}')">
+                  <div style="display:flex; align-items:flex-start; gap:6px;">
+                    <input type="checkbox" ${t.done ? 'checked' : ''} onchange="PlannerUI.toggleTask('${t.id}')" style="accent-color:var(--accent); margin-top:2px; flex-shrink:0;" />
+                    <span style="flex:1; font-weight:700; line-height:1.3; ${t.done ? 'text-decoration:line-through; color:var(--muted);' : ''}">${esc(t.title)}</span>
+                  </div>
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:4px; font-size:10.5px;">
+                    <div style="display:flex; align-items:center; gap:4px;">
+                      <span class="prio-pill prio-${t.priority || 'P2'}">${t.priority || 'P2'}</span>
+                      ${t.startHour !== null && t.startHour !== undefined ? `<span style="color:var(--accent); font-weight:700;" class="tabular">${String(t.startHour).padStart(2, '0')}:00</span>` : ''}
+                    </div>
+                    <button class="edit-mini-btn" style="padding:0 5px; font-size:10px; color:var(--error);" onclick="PlannerUI.deleteTask('${t.id}')" title="ลบงาน">✕</button>
+                  </div>
+                </div>`
+              )
+              .join('')
+          : '<div style="font-size:11.5px; color:var(--muted); text-align:center; padding:18px 4px; border:1px dashed var(--border); border-radius:10px;">ว่าง — ลากงานมาวางได้</div>';
+
+        return `
+          <div class="week-day-col ${isSel ? 'is-selected' : ''} ${isToday ? 'is-today' : ''}"
+               ondragover="event.preventDefault(); this.classList.add('drag-over');"
+               ondragleave="this.classList.remove('drag-over');"
+               ondrop="PlannerUI.onDropTaskToDate(event, '${iso}')">
+            <div class="week-day-head">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:4px;">
+                <button class="link-btn" style="padding:0; font-size:13.5px; color:${isToday ? 'var(--accent)' : 'var(--text)'};" onclick="PlannerUI.openDayViewOnDate('${iso}')">
+                  ${shortDays[idx]} ${C.formatDDMM(iso)}${isToday ? ' • วันนี้' : ''}
+                </button>
+                <span class="legend-badge theme-${b.dayTheme}" style="font-size:10px; padding:1px 6px;">${themeNames[b.dayTheme]}</span>
+              </div>
+              <div style="display:flex; align-items:center; justify-content:space-between; font-size:11px; color:var(--muted);">
+                <span class="tabular">เสร็จ ${st.done}/${st.total} (${st.pct}%)</span>
+                <span>${b.lunar.isWanPhra ? '🪷' : ''}${b.lunar.isChineseSpecial ? '🏮' : ''}${b.ne.isPersonalClash ? '⚠️' : ''}</span>
+              </div>
+              <div class="bar-track" style="height:5px; margin-top:0;"><div class="bar-fill" style="width:${st.pct}%; background:var(--accent);"></div></div>
+            </div>
+
+            <div class="week-task-list">${cardsHtml}</div>
+
+            <div class="week-day-foot">
+              <form onsubmit="event.preventDefault(); PlannerUI.quickAddTaskForDate(this, '${iso}');" style="display:flex; gap:4px;">
+                <input name="title" class="field-input" type="text" placeholder="+ เพิ่มงาน..." style="font-size:11.5px; padding:4px 7px;" required />
+                <button type="submit" class="btn btn-soft-red" style="padding:4px 8px; font-size:11.5px;">+</button>
+              </form>
+              <div style="display:flex; justify-content:space-between; gap:4px;">
+                <button class="link-btn" style="font-size:11px;" onclick="PlannerUI.openDayViewOnDate('${iso}')">📅 Day View</button>
+                <button class="link-btn" style="font-size:11px; color:var(--muted);" onclick="DashboardUI.openRecordModal('${iso}')">✏️ Record</button>
+              </div>
+            </div>
+          </div>`;
+      })
+      .join('');
+
+    const weekPct = sumTotal ? Math.round((sumDone / sumTotal) * 100) : 0;
+    summaryEl.innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-label">งานทั้งสัปดาห์</div>
+        <div class="kpi-val tabular">${sumDone} / ${sumTotal}</div>
+        <div class="kpi-sub">สำเร็จ ${weekPct}%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">เวลาที่ลง Timeblock</div>
+        <div class="kpi-val tabular" style="color:var(--accent);">${Number(sumHours.toFixed(1))} ชม.</div>
+        <div class="kpi-sub">รวมทุกวันในสัปดาห์นี้</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">⭐ วันมงคลในสัปดาห์</div>
+        <div class="kpi-val tabular" style="color:var(--ne-red);">${auspiciousCnt} วัน</div>
+        <div class="kpi-sub">เหมาะวางแผนงานสำคัญ</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">🔵 วันควรระวัง / ชง</div>
+        <div class="kpi-val tabular" style="color:var(--ne-blue);">${cautionCnt} วัน</div>
+        <div class="kpi-sub">ลากย้ายงานไปวันอื่นได้</div>
+      </div>`;
+
+    boardEl.innerHTML = colsHtml;
+  }
+
+  function renderMonthView(dateIso) {
+    const summaryEl = document.getElementById('planner-month-summary');
+    const cellsEl = document.getElementById('planner-month-cells');
+    const sideEl = document.getElementById('planner-month-side');
+    if (!summaryEl || !cellsEl || !sideEl) return;
+
+    const [y, m, selectedD] = dateIso.split('-').map(Number);
+    const todayIso = P.toIso(new Date());
+    const firstDow = new Date(y, m - 1, 1).getDay();
+    const daysInMonth = new Date(y, m, 0).getDate();
+
+    let mDone = 0;
+    let mTotal = 0;
+    let mRecords = 0;
+    let mAuspicious = 0;
+    let mCaution = 0;
+
+    const cells = [];
+    for (let b = 0; b < firstDow; b++) {
+      cells.push('<div class="pm-cell blank"></div>');
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const iso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const b = getDayBundleByIso(iso);
+      const tasks = P.getTasksForDate(data, iso);
+      const st = P.getDateStats(data, iso);
+      const meta = data.dailyMeta && data.dailyMeta[iso];
+
+      mDone += st.done;
+      mTotal += st.total;
+      if (meta && (meta.title || meta.notes || meta.mood || meta.shutdownDone)) mRecords++;
+      if (b.dayTheme === 'auspicious') mAuspicious++;
+      if (b.dayTheme === 'inauspicious') mCaution++;
+
+      const isSel = d === selectedD;
+      const isToday = iso === todayIso;
+      const previewTasks = tasks.slice(0, 3);
+      const extraCount = tasks.length - previewTasks.length;
+
+      cells.push(`
+        <div class="pm-cell ${isSel ? 'is-selected' : ''}"
+             onclick="PlannerUI.selectMonthDay('${iso}')"
+             ondblclick="PlannerUI.openDayViewOnDate('${iso}')"
+             ondragover="event.preventDefault(); this.classList.add('drag-over');"
+             ondragleave="this.classList.remove('drag-over');"
+             ondrop="PlannerUI.onDropTaskToDate(event, '${iso}')">
+          <div class="pm-cell-head">
+            <div style="display:flex; align-items:center; gap:4px;">
+              <span class="pm-day-num tabular ${isToday ? 'is-today' : ''}">${d}</span>
+              <span class="astro-dot ${b.dayTheme}" title="${b.dayTheme}"></span>
+              <span style="font-size:10px;">${b.lunar.isWanPhra ? '🪷' : ''}${b.lunar.isChineseSpecial ? '🏮' : ''}${b.ne.isPersonalClash ? '⚠️' : ''}</span>
+            </div>
+            ${st.total ? `<span style="font-size:10.5px; font-weight:800; color:${st.done === st.total ? 'var(--success)' : 'var(--muted)'};" class="tabular">${st.done}/${st.total}</span>` : ''}
+          </div>
+          ${previewTasks
+            .map(
+              (t) =>
+                `<div class="pm-task-pill ${t.done ? 'done' : ''} ${t.priority === 'P1' ? 'p1' : t.priority === 'P2' ? 'p2' : ''}" draggable="true" ondragstart="event.stopPropagation(); PlannerUI.onKanbanDragStart(event, '${t.id}')" title="${esc(t.title)}">${esc(t.title)}</div>`
+            )
+            .join('')}
+          ${extraCount > 0 ? `<div style="font-size:10.5px; font-weight:700; color:var(--accent);">+${extraCount} งานเพิ่มเติม</div>` : ''}
+        </div>`);
+    }
+
+    const totalCells = firstDow + daysInMonth;
+    const trailing = (7 - (totalCells % 7)) % 7;
+    for (let t = 0; t < trailing; t++) {
+      cells.push('<div class="pm-cell blank"></div>');
+    }
+
+    const mPct = mTotal ? Math.round((mDone / mTotal) * 100) : 0;
+    summaryEl.innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-label">งานทั้งเดือน (${C.MONTHS_TH[m - 1]})</div>
+        <div class="kpi-val tabular">${mDone} / ${mTotal}</div>
+        <div class="kpi-sub">สำเร็จ ${mPct}%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">🗂️ Daily Records เดือนนี้</div>
+        <div class="kpi-val tabular" style="color:var(--accent);">${mRecords} วัน</div>
+        <div class="kpi-sub">บันทึกพร้อม Notes / Mood</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">⭐ วันมงคลในเดือน</div>
+        <div class="kpi-val tabular" style="color:var(--ne-red);">${mAuspicious} วัน</div>
+        <div class="kpi-sub">จุดสีแดงบนปฏิทิน</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">🔵 วันควรระวัง / ชง</div>
+        <div class="kpi-val tabular" style="color:var(--ne-blue);">${mCaution} วัน</div>
+        <div class="kpi-sub">จุดสีน้ำเงินบนปฏิทิน</div>
+      </div>`;
+
+    cellsEl.innerHTML = cells.join('');
+
+    // Right-Side Selected Day Detail Drawer
+    const selBundle = getDayBundleByIso(dateIso);
+    const selTasks = P.getTasksForDate(data, dateIso);
+    const selMeta = (data.dailyMeta && data.dailyMeta[dateIso]) || {};
+    const themeNames = {
+      weekday: 'วันธรรมดา',
+      weekend: 'เสาร์–อาทิตย์',
+      auspicious: 'วันมงคล',
+      inauspicious: 'วันไม่มงคล'
+    };
+
+    sideEl.innerHTML = `
+      <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+        <div>
+          <div style="font-size:15.5px; font-weight:900;">วัน${selBundle.ne.wdTh} ${C.formatDDMMYYYY(dateIso)}</div>
+          <div style="font-size:12px; color:var(--muted); margin-top:2px;">${selBundle.lunar.phaseLabel} • ${selBundle.ne.officer.th.split(' ')[0]}</div>
+        </div>
+        <span class="legend-badge theme-${selBundle.dayTheme}">${themeNames[selBundle.dayTheme]}</span>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+        <button class="btn btn-primary" onclick="PlannerUI.openDayViewOnDate('${dateIso}')">📅 เปิด Day View →</button>
+        <button class="btn" onclick="DashboardUI.openRecordModal('${dateIso}')">✏️ แก้ไข Record</button>
+      </div>
+
+      ${
+        selMeta.title || selMeta.notes
+          ? `<div class="info-box" style="font-size:12px;">
+               ${selMeta.title ? `<div style="font-weight:800; margin-bottom:2px;">📌 ${esc(selMeta.title)}</div>` : ''}
+               ${selMeta.notes ? `<div style="color:var(--muted);">${esc(selMeta.notes)}</div>` : ''}
+             </div>`
+          : ''
+      }
+
+      <div>
+        <div style="font-size:12.5px; font-weight:800; margin-bottom:6px;">☑️ รายการงานวันนี้ (${selTasks.filter((t) => t.done).length}/${selTasks.length})</div>
+        <div style="display:flex; flex-direction:column; gap:6px; max-height:280px; overflow-y:auto;">
+          ${
+            selTasks.length
+              ? selTasks
+                  .map(
+                    (t) => `
+                    <div class="week-task-card ${t.done ? 'done' : ''}" draggable="true" ondragstart="PlannerUI.onKanbanDragStart(event, '${t.id}')">
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                        <label style="display:flex; align-items:center; gap:6px; flex:1; min-width:0; cursor:pointer;">
+                          <input type="checkbox" ${t.done ? 'checked' : ''} onchange="PlannerUI.toggleTask('${t.id}')" style="accent-color:var(--accent);" />
+                          <span class="prio-pill prio-${t.priority || 'P2'}">${t.priority || 'P2'}</span>
+                          <span style="${t.done ? 'text-decoration:line-through; color:var(--muted);' : 'font-weight:700;'} white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(t.title)}</span>
+                        </label>
+                        <button class="edit-mini-btn" style="color:var(--error);" onclick="PlannerUI.deleteTask('${t.id}')">✕</button>
+                      </div>
+                    </div>`
+                  )
+                  .join('')
+              : '<div style="font-size:12px; color:var(--muted); padding:10px; border:1px dashed var(--border); border-radius:10px; text-align:center;">ยังไม่มีงานในวันนี้</div>'
+          }
+        </div>
+      </div>
+
+      <form onsubmit="event.preventDefault(); PlannerUI.quickAddTaskForDate(this, '${dateIso}');" style="display:flex; gap:6px;">
+        <input name="title" class="field-input" type="text" placeholder="+ เพิ่มงานวัน ${C.formatDDMM(dateIso)}..." style="font-size:12.5px;" required />
+        <button type="submit" class="btn btn-soft-red">เพิ่ม</button>
+      </form>
+
+      <div style="font-size:11.5px; color:var(--muted); border-top:1px dashed var(--border); padding-top:8px;">
+        💡 ลากการ์ดงานด้านบนไปวางบนวันอื่นในปฏิทินเพื่อเลื่อนกำหนดได้ทันที
+      </div>`;
+  }
+
   /* ---------- 5. PUBLIC API ---------- */
   const PlannerUI = {
     render() {
@@ -959,9 +1285,77 @@
       const view = document.getElementById('view-planner');
       if (!view || view.classList.contains('hidden')) return;
       const dateIso = getCurrentDateIso();
-      render3DayStrip(dateIso);
-      renderToolbar();
-      renderBentoGrid(dateIso);
+      renderPeriodBar(dateIso);
+      if (plannerMode === 'week') {
+        renderWeekView(dateIso);
+      } else if (plannerMode === 'month') {
+        renderMonthView(dateIso);
+      } else {
+        render3DayStrip(dateIso);
+        renderToolbar();
+        renderBentoGrid(dateIso);
+      }
+    },
+
+    getMode() {
+      return plannerMode;
+    },
+
+    setMode(mode) {
+      if (!['day', 'week', 'month'].includes(mode)) return;
+      plannerMode = mode;
+      PlannerUI.render();
+    },
+
+    selectMonthDay(iso) {
+      if (global.App && global.App.onDatePick) {
+        global.App.onDatePick(iso);
+      }
+    },
+
+    openDayViewOnDate(iso) {
+      if (global.App) {
+        global.App.onDatePick(iso);
+        global.App.switchPlannerMode('day');
+      }
+    },
+
+    quickAddTaskForDate(form, targetIso) {
+      const title = (form.elements.title && form.elements.title.value || '').trim();
+      if (!title || !targetIso) return;
+      data.tasks.push({
+        id: P.uid('t'),
+        title,
+        dateIso: targetIso,
+        done: false,
+        kanbanCol: 'today',
+        priority: 'P2',
+        tag: 'งาน',
+        quadrant: 'schedule',
+        isTop3: false,
+        startHour: null,
+        durationMin: 60,
+        recurring: 'none',
+        recurringRuleId: null,
+        subtasks: []
+      });
+      P.saveData(data);
+      form.reset();
+      PlannerUI.render();
+    },
+
+    onDropTaskToDate(e, targetIso) {
+      e.preventDefault();
+      if (e.currentTarget) e.currentTarget.classList.remove('drag-over');
+      const id = dragTaskId || (e.dataTransfer && e.dataTransfer.getData('text/plain'));
+      dragTaskId = null;
+      if (!id || !targetIso) return;
+      const t = data.tasks.find((x) => x.id === id);
+      if (!t || t.dateIso === targetIso) return;
+      t.dateIso = targetIso;
+      P.saveData(data);
+      PlannerUI.render();
+      notify('📅 ย้ายวันงานเรียบร้อย', t.title, `เลื่อนไปวันที่ ${C.formatDDMMYYYY(targetIso)} แล้ว`, 'tone-good');
     },
 
     syncBadges,

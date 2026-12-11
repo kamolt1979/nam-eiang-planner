@@ -103,11 +103,12 @@
 
   const state = {
     view: 'dashboard', // 'dashboard' | 'planner' | 'records' | 'nameiang' | 'alerts' | 'profile'
+    plannerMode: 'day', // 'day' | 'week' | 'month' inside Planner
     neSubView: 'daily', // 'daily' | 'monthly' inside Nam Eiang module
     science: 'bazi', // 'bazi' | 'thaksa' | '79'
     alertTab: 'timeline', // 'timeline' | 'settings' | 'export'
     alertFilter: 'all',
-    navHistory: [], // stack of { view, neSubView, alertTab }
+    navHistory: [], // stack of { view, plannerMode, neSubView, alertTab }
     selectedDate: new Date(todayObj.getFullYear(), todayObj.getMonth(), todayObj.getDate()),
     monthFilter: 'all',
     showFull9Base: false,
@@ -119,7 +120,11 @@
   function getNavEntryLabel(entry) {
     if (!entry) return 'ย้อนกลับ';
     if (entry.view === 'dashboard') return 'Dashboard';
-    if (entry.view === 'planner') return 'Planner';
+    if (entry.view === 'planner') {
+      if (entry.plannerMode === 'week') return 'Planner (Week)';
+      if (entry.plannerMode === 'month') return 'Planner (Month)';
+      return 'Planner (Day)';
+    }
     if (entry.view === 'records') return 'Records';
     if (entry.view === 'profile') return 'โปรไฟล์';
     if (entry.view === 'nameiang') {
@@ -134,7 +139,7 @@
   }
 
   function snapshotNav() {
-    return { view: state.view, neSubView: state.neSubView, alertTab: state.alertTab };
+    return { view: state.view, plannerMode: state.plannerMode, neSubView: state.neSubView, alertTab: state.alertTab };
   }
 
   function updateBackButton() {
@@ -156,7 +161,13 @@
 
   function pushNavHistory(entry) {
     const top = state.navHistory[state.navHistory.length - 1];
-    if (top && top.view === entry.view && top.neSubView === entry.neSubView && top.alertTab === entry.alertTab) {
+    if (
+      top &&
+      top.view === entry.view &&
+      top.plannerMode === entry.plannerMode &&
+      top.neSubView === entry.neSubView &&
+      top.alertTab === entry.alertTab
+    ) {
       return;
     }
     state.navHistory.push(entry);
@@ -928,8 +939,12 @@
     goBack() {
       if (state.navHistory.length) {
         const prev = state.navHistory.pop();
+        state.plannerMode = prev.plannerMode || 'day';
         state.neSubView = prev.neSubView || 'daily';
         state.alertTab = prev.alertTab || 'timeline';
+        if (global.PlannerUI && global.PlannerUI.setMode) {
+          global.PlannerUI.setMode(state.plannerMode);
+        }
         App.switchView(prev.view, { skipHistory: true });
         if (prev.view === 'alerts') {
           App.switchAlertTab(state.alertTab, { skipHistory: true });
@@ -941,6 +956,32 @@
         App.switchView('dashboard', { skipHistory: true });
       }
       updateBackButton();
+    },
+
+    switchPlannerMode(mode, opts) {
+      if (!['day', 'week', 'month'].includes(mode)) return;
+      const skipHistory = Boolean(opts && opts.skipHistory);
+      if (!skipHistory && state.view === 'planner' && mode !== state.plannerMode) {
+        pushNavHistory(snapshotNav());
+      }
+      state.plannerMode = mode;
+      if (state.view !== 'planner') {
+        App.switchView('planner', { skipHistory });
+      }
+      if (global.PlannerUI && global.PlannerUI.setMode) {
+        global.PlannerUI.setMode(mode);
+      }
+      updateBackButton();
+    },
+
+    stepPlannerPeriod(delta) {
+      if (state.plannerMode === 'week') {
+        App.stepDate(delta * 7);
+      } else if (state.plannerMode === 'month') {
+        App.stepMonth(delta);
+      } else {
+        App.stepDate(delta);
+      }
     },
 
     switchView(view, opts) {
