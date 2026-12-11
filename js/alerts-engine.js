@@ -149,8 +149,8 @@
       'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
       'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'
     ][m - 1];
-    const dateLabel = `${shortWd} ${d} ${shortMonth}`;
-    const fullDateLabel = `วัน${ne.wdTh}ที่ ${d} ${C.MONTHS_TH[m - 1]} ${y + 543}`;
+    const dateLabel = C.formatDDMMYYYY(y, m, d);
+    const fullDateLabel = `วัน${ne.wdTh} ${C.formatDDMMYYYY(y, m, d)}`;
     const boostColor = ne.colors.money.map((c) => c.name).join(' / ');
     const avoidColor = ne.colors.avoid.map((c) => c.name).join(' / ');
     const goodHours = ne.daytimeHours

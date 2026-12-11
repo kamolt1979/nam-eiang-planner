@@ -65,11 +65,14 @@
   }
 
   function formatShortThaiDate(iso) {
+    return C.formatDDMMYYYY(iso);
+  }
+
+  function formatWeekdayDDMM(iso) {
     const [y, m, d] = iso.split('-').map(Number);
     const dt = new Date(y, m - 1, d);
     const wd = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'][dt.getDay()];
-    const mo = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'][m - 1];
-    return `${wd} ${d} ${mo} ${String(y + 543).slice(-2)}`;
+    return `${wd} ${C.formatDDMM(y, m, d)}`;
   }
 
   /* ========================================================= */
@@ -137,7 +140,7 @@
           <div>
             <h2 style="margin:0; font-size:19px; font-weight:900;">${salutation}, ${esc(user.displayName)}</h2>
             <div style="font-size:12.5px; color:var(--muted); margin-top:2px;">
-              วัน${todayBundle.ne.wdTh}ที่ ${todayBundle.d} ${C.MONTHS_TH[todayBundle.m - 1]} ${todayBundle.y + 543} •
+              วัน${todayBundle.ne.wdTh} ${C.formatDDMMYYYY(todayBundle.y, todayBundle.m, todayBundle.d)} •
               ${user.bio ? esc(user.bio) : `ราศี${profile.rasi} • ดิถี${profile.dayMaster}`}
             </div>
           </div>
@@ -185,7 +188,7 @@
         const isToday = item.dateIso === todayIso;
         return `
           <button class="weekly-bar-col" style="cursor:pointer; ${isToday ? 'border-color:var(--accent);' : ''}" onclick="DashboardUI.openPlannerOnDate('${item.dateIso}')">
-            <span class="legend-badge theme-${b.dayTheme}" style="padding:1px 5px; font-size:10.5px;">${formatShortThaiDate(item.dateIso).split(' ').slice(0, 2).join(' ')}</span>
+            <span class="legend-badge theme-${b.dayTheme}" style="padding:1px 5px; font-size:10.5px;">${formatWeekdayDDMM(item.dateIso)}</span>
             <div class="weekly-bar-track">
               <div class="weekly-bar-fill" style="height:${item.stats.pct}%;"></div>
             </div>
@@ -270,7 +273,7 @@
       const b = getBundleForIso(r.dateIso);
       if (recordThemeFilter !== 'all' && b.dayTheme !== recordThemeFilter) return false;
       if (q) {
-        const hay = `${r.dateIso} ${r.title} ${r.notes} ${r.gratitude} ${r.tasks.map((t) => t.title).join(' ')}`.toLowerCase();
+        const hay = `${r.dateIso} ${C.formatDDMMYYYY(r.dateIso)} ${r.title} ${r.notes} ${r.gratitude} ${r.tasks.map((t) => t.title).join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -298,9 +301,9 @@
           <article class="card record-crud-card">
             <div style="display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:10px;">
               <div style="display:flex; align-items:flex-start; gap:12px; min-width:0; flex:1;">
-                <div class="mp-num-badge theme-${b.dayTheme}" style="width:52px; height:52px; font-size:22px; flex-direction:column; line-height:1;">
-                  <span>${b.d}</span>
-                  <span style="font-size:10px; font-weight:700; opacity:0.9;">${C.MONTHS_TH[b.m - 1].slice(0, 4)}.</span>
+                <div class="mp-num-badge theme-${b.dayTheme}" style="width:52px; height:52px; font-size:17px; flex-direction:column; line-height:1.1;">
+                  <span class="tabular">${String(b.d).padStart(2, '0')}/${String(b.m).padStart(2, '0')}</span>
+                  <span style="font-size:10px; font-weight:700; opacity:0.9;" class="tabular">${b.y}</span>
                 </div>
                 <div style="min-width:0; flex:1;">
                   <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
@@ -308,7 +311,7 @@
                     <span class="score-pill ${stMeta.tone}" style="font-size:11px; padding:1px 8px;">${stMeta.label}</span>
                   </div>
                   <div style="font-size:12px; color:var(--muted); margin-top:2px;">
-                    วัน${b.ne.wdTh}ที่ ${b.d} ${C.MONTHS_TH[b.m - 1]} ${b.y + 543} (${r.dateIso}) • ${b.ne.officer.th.split(' ')[0]} • ${b.lunar.phaseLabel}
+                    วัน${b.ne.wdTh} ${C.formatDDMMYYYY(r.dateIso)} • ${b.ne.officer.th.split(' ')[0]} • ${b.lunar.phaseLabel}
                   </div>
                   ${r.notes ? `<div style="font-size:12.5px; color:var(--text); margin-top:6px; background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:7px 10px;">${esc(r.notes)}</div>` : ''}
                   <div style="display:flex; flex-wrap:wrap; gap:10px; font-size:12px; color:var(--muted); margin-top:8px;">
@@ -383,7 +386,7 @@
     ).join('');
 
     // Birth fields
-    document.getElementById('prof-birth-date').value = (user.birth && user.birth.birthDate) || '1992-11-28';
+    C.setDateField('prof-birth-date', (user.birth && user.birth.birthDate) || '1992-11-28');
     document.getElementById('prof-birth-time').value = (user.birth && user.birth.birthTime) || '09:30';
     document.getElementById('prof-unknown-time').checked = Boolean(user.birth && user.birth.unknownTime);
     populateProvinceSelectById('prof-birth-place', (user.birth && user.birth.placeKey) || 'bkk');
@@ -421,7 +424,7 @@
     },
 
     previewRegisterAstro() {
-      const birthDate = (document.getElementById('reg-birth-date') && document.getElementById('reg-birth-date').value) || '1992-11-28';
+      const birthDate = C.parseDateToIso(document.getElementById('reg-birth-date') && document.getElementById('reg-birth-date').value) || '1992-11-28';
       const unknownTime = Boolean(document.getElementById('reg-unknown-time') && document.getElementById('reg-unknown-time').checked);
       const timeEl = document.getElementById('reg-birth-time');
       if (timeEl) {
@@ -496,7 +499,7 @@
           password,
           displayName,
           birth: {
-            birthDate: form.elements.birthDate.value || '1992-11-28',
+            birthDate: C.parseDateToIso(form.elements.birthDate.value) || '1992-11-28',
             birthTime: form.elements.birthTime.value || '09:30',
             unknownTime: form.elements.unknownTime.checked,
             placeKey: form.elements.placeKey.value || 'bkk'
@@ -582,8 +585,10 @@
         ? `✏️ แก้ไข Daily Record (${formatShortThaiDate(targetIso)})`
         : '➕ สร้าง Daily Planner Record ใหม่';
       const dateInput = document.getElementById('rec-date');
-      dateInput.value = targetIso;
+      C.setDateField('rec-date', targetIso);
       dateInput.disabled = Boolean(dateIso);
+      const nativeRec = document.getElementById('rec-date-native');
+      if (nativeRec) nativeRec.disabled = Boolean(dateIso);
 
       document.getElementById('rec-title').value = (existingMeta && existingMeta.title) || '';
       document.getElementById('rec-status').value = (existingMeta && existingMeta.status) || 'in_progress';
@@ -634,8 +639,11 @@
 
     saveRecordModal() {
       const data = getData();
-      const dateIso = document.getElementById('rec-date').value;
-      if (!dateIso) return;
+      const dateIso = C.parseDateToIso(document.getElementById('rec-date').value);
+      if (!dateIso) {
+        notify('⚠️ รูปแบบวันที่ไม่ถูกต้อง', 'กรุณากรอกวันที่แบบ DD/MM/YYYY', 'เช่น 11/12/2026', 'tone-blue');
+        return;
+      }
 
       const title = (document.getElementById('rec-title').value || '').trim() || `แผนงานวันที่ ${formatShortThaiDate(dateIso)}`;
       const status = document.getElementById('rec-status').value;
@@ -705,7 +713,7 @@
     },
 
     previewProfilePageAstro() {
-      const birthDate = document.getElementById('prof-birth-date').value || '1992-11-28';
+      const birthDate = C.parseDateToIso(document.getElementById('prof-birth-date').value) || '1992-11-28';
       const unknownTime = document.getElementById('prof-unknown-time').checked;
       const timeEl = document.getElementById('prof-birth-time');
       timeEl.disabled = unknownTime;
@@ -726,7 +734,7 @@
         email: document.getElementById('prof-email').value,
         bio: document.getElementById('prof-bio').value,
         birth: {
-          birthDate: document.getElementById('prof-birth-date').value || '1992-11-28',
+          birthDate: C.parseDateToIso(document.getElementById('prof-birth-date').value) || '1992-11-28',
           birthTime: document.getElementById('prof-birth-time').value || '09:30',
           unknownTime: document.getElementById('prof-unknown-time').checked,
           placeKey: document.getElementById('prof-birth-place').value || 'bkk'

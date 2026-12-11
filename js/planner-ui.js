@@ -95,9 +95,9 @@
       inauspicious: 'วันไม่มงคล'
     };
 
-    const yestLabel = `วัน${bYest.ne.wdTh}ที่ ${bYest.d} ${C.MONTHS_TH[bYest.m - 1].slice(0, 4)}.`;
-    const curLabel = `วัน${bCur.ne.wdTh}ที่ ${bCur.d} ${C.MONTHS_TH[bCur.m - 1]} ${bCur.y + 543}`;
-    const tmrLabel = `วัน${bTmr.ne.wdTh}ที่ ${bTmr.d} ${C.MONTHS_TH[bTmr.m - 1].slice(0, 4)}.`;
+    const yestLabel = `วัน${bYest.ne.wdTh} ${C.formatDDMMYYYY(yestIso)}`;
+    const curLabel = `วัน${bCur.ne.wdTh} ${C.formatDDMMYYYY(dateIso)}`;
+    const tmrLabel = `วัน${bTmr.ne.wdTh} ${C.formatDDMMYYYY(tmrIso)}`;
 
     const tmrSignal = bTmr.ne.isPersonalClash
       ? `⚠️ ชงปี${global.App.getProfile().zodiac}`
@@ -629,7 +629,7 @@
             : '';
         return `
           <div class="legend-badge theme-${dayTheme}" style="width:100%; justify-content:space-between; padding:8px 10px; border-radius:10px; font-size:13px;">
-            <span>วัน${ne.wdTh}ที่ ${bundle.d} ${C.MONTHS_TH[bundle.m - 1]}</span>
+            <span>วัน${ne.wdTh} ${C.formatDDMMYYYY(bundle.y, bundle.m, bundle.d)}</span>
             <span>${ne.officer.th.split(' ')[0]}</span>
           </div>
           <div style="font-size:12px; display:flex; flex-direction:column; gap:5px;">
@@ -692,7 +692,7 @@
                 const left = diffDays(cd.targetDateIso);
                 return `
                   <div class="channel-row">
-                    <span>${esc(cd.icon || '🎯')} <strong>${esc(cd.title)}</strong></span>
+                    <span>${esc(cd.icon || '🎯')} <strong>${esc(cd.title)}</strong> <span style="color:var(--muted); font-size:11px;">(${C.formatDDMMYYYY(cd.targetDateIso)})</span></span>
                     <div style="display:flex; align-items:center; gap:6px;">
                       <strong class="tabular" style="color:${left >= 0 ? 'var(--ne-blue)' : 'var(--muted)'};">${left > 0 ? `อีก ${left} วัน` : left === 0 ? 'วันนี้!' : `ผ่านมา ${Math.abs(left)} วัน`}</strong>
                       <button class="edit-mini-btn" onclick="PlannerUI.deleteCountdown('${cd.id}')">✕</button>
@@ -702,7 +702,10 @@
               .join('')}
             <form class="quick-add-row" onsubmit="event.preventDefault(); PlannerUI.addCountdown(this);">
               <input class="field-input" name="title" type="text" placeholder="+ เป้าหมายใหม่..." style="font-size:12px; padding:5px 8px;" required />
-              <input class="field-input" name="targetDateIso" type="date" style="width:auto; font-size:12px; padding:5px 8px;" required />
+              <div class="date-dmy-wrap" style="width:134px; flex-shrink:0;">
+                <input id="cd-target-date" class="field-input" name="targetDateIso" data-native-id="cd-target-date-native" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" style="font-size:12px; padding:5px 28px 5px 8px;" oninput="NamEiang.Core.maskDMYInput(this)" required />
+                <label class="date-dmy-trigger" title="เลือกจากปฏิทิน">📅<input id="cd-target-date-native" type="date" tabindex="-1" onchange="NamEiang.Core.syncFromNativePicker(this, 'cd-target-date')" /></label>
+              </div>
               <button class="btn btn-soft-red" type="submit">+</button>
             </form>
           </div>`;
@@ -827,7 +830,7 @@
         <div class="gn-spread-head">
           <div>
             <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted);">GoodNotes Daily Focus Spread</div>
-            <div style="font-size:20px; font-weight:900; margin-top:2px;">วัน${bundle.ne.wdTh}ที่ ${bundle.d} ${C.MONTHS_TH[bundle.m - 1]} ${bundle.y + 543}</div>
+            <div style="font-size:20px; font-weight:900; margin-top:2px;">วัน${bundle.ne.wdTh} ${C.formatDDMMYYYY(dateIso)}</div>
           </div>
           <div style="display:flex; flex-wrap:wrap; align-items:center; gap:14px; font-size:12.5px; color:var(--muted);">
             <span>💧 น้ำ: <button class="link-btn" onclick="PlannerUI.setWater(${(meta.water || 0) >= 8 ? 0 : (meta.water || 0) + 1})">${meta.water || 0}/8 แก้ว (+1)</button></span>
@@ -1467,8 +1470,11 @@
 
     addCountdown(form) {
       const title = (form.elements.title.value || '').trim();
-      const targetDateIso = form.elements.targetDateIso.value;
-      if (!title || !targetDateIso) return;
+      const targetDateIso = C.parseDateToIso(form.elements.targetDateIso.value);
+      if (!title || !targetDateIso) {
+        notify('⚠️ รูปแบบวันที่ไม่ถูกต้อง', 'กรุณากรอกวันที่แบบ DD/MM/YYYY', 'เช่น 31/12/2026', 'tone-blue');
+        return;
+      }
       data.countdowns.push({ id: P.uid('cd'), title, icon: '🎯', targetDateIso });
       P.saveData(data);
       form.reset();
@@ -1492,7 +1498,7 @@
       }
       const ics = P.buildTimeblockICS(dateIso, tasks);
       NE.Alerts.downloadICS(`nam-eiang-timeblock-${dateIso}.ics`, ics);
-      notify('📅 ส่งออก Timeblock สำเร็จ', `ดาวน์โหลด ${scheduled.length} ช่วงเวลาของวันที่ ${dateIso}`, 'เปิดไฟล์เพื่อเพิ่มเข้า Apple/Google Calendar พร้อมเตือนก่อนเริ่ม 10 นาที', 'tone-good');
+      notify('📅 ส่งออก Timeblock สำเร็จ', `ดาวน์โหลด ${scheduled.length} ช่วงเวลาของวันที่ ${C.formatDDMMYYYY(dateIso)}`, 'เปิดไฟล์เพื่อเพิ่มเข้า Apple/Google Calendar พร้อมเตือนก่อนเริ่ม 10 นาที', 'tone-good');
     },
 
     // Weekly Review Modal
@@ -1519,7 +1525,7 @@
 
           return `
             <div class="weekly-bar-col">
-              <span class="legend-badge theme-${b.dayTheme}" style="padding:1px 5px; font-size:10.5px;">${shortDays[idx]} ${b.d}</span>
+              <span class="legend-badge theme-${b.dayTheme}" style="padding:1px 5px; font-size:10.5px;">${shortDays[idx]} ${C.formatDDMM(iso)}</span>
               <div class="weekly-bar-track">
                 <div class="weekly-bar-fill" style="height:${st.pct}%;"></div>
               </div>
@@ -1536,7 +1542,7 @@
         })
         .join('');
 
-      document.getElementById('weekly-review-range').textContent = `สัปดาห์ ${weekIsos[0]} ถึง ${weekIsos[6]}`;
+      document.getElementById('weekly-review-range').textContent = `สัปดาห์ ${C.formatDDMMYYYY(weekIsos[0])} ถึง ${C.formatDDMMYYYY(weekIsos[6])}`;
       document.getElementById('weekly-review-body').innerHTML = `
         <div class="meters-grid" style="margin-bottom:0;">
           <div class="meter-box"><div>งานสำเร็จสัปดาห์นี้</div><div class="meter-val tone-good tabular">${sumDone}/${sumTotal} (${sumTotal ? Math.round((sumDone / sumTotal) * 100) : 0}%)</div></div>

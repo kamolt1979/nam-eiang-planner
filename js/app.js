@@ -256,8 +256,8 @@
     const { y, m, d, lunar, bazi, ne, thaksa, sevenNine, synthesis, dayTheme } = bundle;
     const p = state.profile;
 
-    // Topbar date picker sync
-    document.getElementById('topbar-date-picker').value = toISODate(state.selectedDate);
+    // Topbar date picker sync (DD/MM/YYYY + hidden native picker)
+    C.setDateField('topbar-date-picker', toISODate(state.selectedDate));
 
     // Row 1: Month & Year
     document.getElementById('ne-year-th').textContent = `พ.ศ. ${C.toThaiDigits(y + 543)}`;
@@ -571,7 +571,7 @@
       numEl.className = `mp-num-badge tabular theme-${dayTheme}`;
       numEl.style.color = '';
 
-      document.getElementById('mp-date').textContent = `วัน${ne.wdTh}ที่ ${d} ${C.MONTHS_TH[m - 1]} ${y + 543}`;
+      document.getElementById('mp-date').textContent = `วัน${ne.wdTh} ${C.formatDDMMYYYY(y, m, d)}`;
       document.getElementById('mp-lunar').textContent = `${lunar.phaseLabel} ${lunar.thaiMonthName} • ${lunar.cnShort}`;
 
       const tags = [];
@@ -787,7 +787,7 @@
 
     document.getElementById('morning-brief-time').textContent = `${prefs.morningTime || '07:00'} น.`;
     document.getElementById('morning-brief-preview').innerHTML = `
-      <div style="font-weight:800; color:var(--ne-red);">วัน${tNe.wdTh}ที่ ${todayBundle.d} ${C.MONTHS_TH[todayBundle.m - 1]} • ${tNe.officer.th}</div>
+      <div style="font-weight:800; color:var(--ne-red);">วัน${tNe.wdTh} ${C.formatDDMMYYYY(todayBundle.y, todayBundle.m, todayBundle.d)} • ${tNe.officer.th}</div>
       <div>เหมาะทำ: <strong>${tNe.officer.doList.slice(0, 2).join(', ')}</strong></div>
       <div>🎨 สีเสริมเงิน: <strong>${tBoost}</strong> (เลี่ยง${tAvoid}) • 🕒 ยามดี ${tHours || '07-09 น.'}</div>
       ${nextUrgent ? `<div style="border-top:1px dashed var(--border-strong); padding-top:6px; color:var(--ne-blue); font-weight:700;">🔔 ถัดไป (${nextUrgent.daysAway === 1 ? 'พรุ่งนี้' : 'อีก ' + nextUrgent.daysAway + ' วัน'}): ${nextUrgent.icon} ${nextUrgent.title}</div>` : ''}`;
@@ -1301,8 +1301,9 @@
     },
 
     onDatePick(val) {
-      if (!val) return;
-      const [y, m, d] = val.split('-').map(Number);
+      const iso = C.parseDateToIso(val);
+      if (!iso) return;
+      const [y, m, d] = iso.split('-').map(Number);
       if (y && m && d) {
         state.selectedDate = new Date(y, m - 1, d);
         triggerTearAnim();
@@ -1333,7 +1334,7 @@
     },
 
     previewAutoProfile() {
-      const birthDate = document.getElementById('input-birth-date').value;
+      const birthDate = C.parseDateToIso(document.getElementById('input-birth-date').value);
       const unknownTime = document.getElementById('input-unknown-time').checked;
       const timeEl = document.getElementById('input-birth-time');
       timeEl.disabled = unknownTime;
@@ -1363,7 +1364,7 @@
     },
 
     openProfileModal() {
-      document.getElementById('input-birth-date').value = state.profile.birthDate;
+      C.setDateField('input-birth-date', state.profile.birthDate);
       document.getElementById('input-birth-time').value = state.profile.birthTime;
       document.getElementById('input-unknown-time').checked = state.profile.unknownTime;
       document.getElementById('input-birth-place').value = state.profile.placeKey;
@@ -1376,15 +1377,17 @@
     },
 
     saveProfile() {
-      const birthDate = document.getElementById('input-birth-date').value;
+      const birthDate = C.parseDateToIso(document.getElementById('input-birth-date').value);
       const birthTime = document.getElementById('input-birth-time').value || '09:30';
       const unknownTime = document.getElementById('input-unknown-time').checked;
       const placeKey = document.getElementById('input-birth-place').value;
-      if (birthDate) {
-        const input = { birthDate, birthTime, unknownTime, placeKey };
-        saveBirthInput(input);
-        state.profile = C.computeUserProfile(input);
+      if (!birthDate) {
+        showToast('⚠️ รูปแบบวันเกิดไม่ถูกต้อง', 'กรุณากรอกวันเกิดแบบ DD/MM/YYYY', 'เช่น 28/11/1992', 'tone-blue');
+        return;
       }
+      const input = { birthDate, birthTime, unknownTime, placeKey };
+      saveBirthInput(input);
+      state.profile = C.computeUserProfile(input);
       App.closeProfileModal();
       renderAll();
     }

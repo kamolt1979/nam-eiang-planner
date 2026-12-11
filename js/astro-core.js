@@ -443,6 +443,114 @@
     };
   }
 
+  /* ========================================================= */
+  /* DD/MM/YYYY FORMAT & INPUT HELPERS                         */
+  /* ========================================================= */
+  function pad2Num(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function formatDDMMYYYY(isoOrY, m, d) {
+    if (isoOrY instanceof Date) {
+      return `${pad2Num(isoOrY.getDate())}/${pad2Num(isoOrY.getMonth() + 1)}/${isoOrY.getFullYear()}`;
+    }
+    if (typeof isoOrY === 'string') {
+      const iso = parseDateToIso(isoOrY);
+      if (!iso) return isoOrY;
+      const parts = iso.split('-').map(Number);
+      return `${pad2Num(parts[2])}/${pad2Num(parts[1])}/${parts[0]}`;
+    }
+    if (typeof isoOrY === 'number' && typeof m === 'number' && typeof d === 'number') {
+      return `${pad2Num(d)}/${pad2Num(m)}/${isoOrY}`;
+    }
+    return '';
+  }
+
+  function formatDDMM(isoOrY, m, d) {
+    const full = formatDDMMYYYY(isoOrY, m, d);
+    return full ? full.slice(0, 5) : '';
+  }
+
+  function parseDateToIso(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    // Accept YYYY-MM-DD
+    let mIso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (mIso) {
+      const y = Number(mIso[1]);
+      const mo = Number(mIso[2]);
+      const da = Number(mIso[3]);
+      const dt = new Date(y, mo - 1, da);
+      if (dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === da) {
+        return `${y}-${pad2Num(mo)}-${pad2Num(da)}`;
+      }
+      return '';
+    }
+    // Accept DD/MM/YYYY or DD-MM-YYYY
+    let mDmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (mDmy) {
+      const da = Number(mDmy[1]);
+      const mo = Number(mDmy[2]);
+      const y = Number(mDmy[3]);
+      const dt = new Date(y, mo - 1, da);
+      if (dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === da) {
+        return `${y}-${pad2Num(mo)}-${pad2Num(da)}`;
+      }
+      return '';
+    }
+    return '';
+  }
+
+  function maskDMYInput(inputEl) {
+    if (!inputEl) return;
+    const raw = inputEl.value;
+    // Allow direct ISO paste
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+      inputEl.value = formatDDMMYYYY(raw);
+    } else {
+      const digits = raw.replace(/\D/g, '').slice(0, 8);
+      let formatted = digits;
+      if (digits.length > 4) {
+        formatted = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+      } else if (digits.length > 2) {
+        formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+      }
+      if (formatted !== raw) inputEl.value = formatted;
+    }
+    const iso = parseDateToIso(inputEl.value);
+    const nativeId = inputEl.getAttribute('data-native-id');
+    if (iso && nativeId && typeof document !== 'undefined') {
+      const nativeEl = document.getElementById(nativeId);
+      if (nativeEl) nativeEl.value = iso;
+    }
+  }
+
+  function setDateField(textId, isoVal) {
+    if (typeof document === 'undefined') return;
+    const iso = parseDateToIso(isoVal);
+    const textEl = document.getElementById(textId);
+    if (textEl) {
+      textEl.value = iso ? formatDDMMYYYY(iso) : '';
+      const nativeId = textEl.getAttribute('data-native-id');
+      if (nativeId) {
+        const nativeEl = document.getElementById(nativeId);
+        if (nativeEl) nativeEl.value = iso || '';
+      }
+    }
+  }
+
+  function syncFromNativePicker(pickerEl, textId) {
+    if (!pickerEl || typeof document === 'undefined') return;
+    const iso = pickerEl.value;
+    if (!iso) return;
+    const textEl = document.getElementById(textId);
+    if (textEl) {
+      textEl.value = formatDDMMYYYY(iso);
+      textEl.dispatchEvent(new Event('input', { bubbles: true }));
+      textEl.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+
   NE.Core = {
     WEEKDAYS_TH,
     WEEKDAYS_EN,
@@ -464,6 +572,12 @@
     sunTropicalLongitude,
     lahiriAyanamsa,
     getLunarInfo,
-    computeUserProfile
+    computeUserProfile,
+    formatDDMMYYYY,
+    formatDDMM,
+    parseDateToIso,
+    maskDMYInput,
+    setDateField,
+    syncFromNativePicker
   };
 })(window);
