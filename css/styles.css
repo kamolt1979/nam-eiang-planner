@@ -382,12 +382,68 @@ button {
 
 .date-jump-input {
   height: 34px;
-  padding: 0 10px;
+  padding: 0 32px 0 10px;
   border-radius: 9px;
   border: 1px solid var(--border-strong);
   background: var(--surface);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
+  width: 132px;
+}
+
+.date-dmy-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+}
+
+.date-dmy-wrap.topbar-date-wrap {
+  width: auto;
+}
+
+.date-dmy-wrap .field-input {
+  padding-right: 34px;
+}
+
+.date-dmy-trigger {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: background 0.12s ease;
+}
+
+.date-dmy-trigger:hover {
+  background: var(--accent-soft);
+}
+
+.date-dmy-trigger input[type="date"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+
+.date-dmy-trigger input[type="date"]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
 }
 
 .segmented {
