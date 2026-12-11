@@ -25,7 +25,7 @@
         </div>
 
         <nav style="margin-top: 16px;">
-          <div class="nav-section-label">ปฏิทินน่ำเอี๊ยง (MVP)</div>
+          <div class="nav-section-label">โมดูลที่เปิดใช้งาน</div>
           <div class="nav-list">
             <button id="nav-daily" class="nav-btn active" onclick="App.switchView('daily')">
               <span>🧧 รายวัน (แผ่นฉีก)</span>
@@ -34,13 +34,16 @@
             <button id="nav-monthly" class="nav-btn" onclick="App.switchView('monthly')">
               <span>🗓️ รายเดือน &amp; หาฤกษ์</span>
             </button>
+            <button id="nav-alerts" class="nav-btn" onclick="App.switchView('alerts')">
+              <span>🔔 แจ้งเตือนวันสำคัญ</span>
+              <span id="sidebar-alert-badge" class="badge-mvp tabular">0</span>
+            </button>
           </div>
 
           <div class="nav-section-label">เฟสถัดไป (Roadmap)</div>
           <div class="nav-list">
             <div class="nav-future"><span>☑️ To-Do List</span><span>Phase 2</span></div>
             <div class="nav-future"><span>⏱️ Timeblock Planner</span><span>Phase 2</span></div>
-            <div class="nav-future"><span>🔔 แจ้งเตือนวันพระ/วันชง</span><span>Phase 3</span></div>
           </div>
         </nav>
       </div>
@@ -73,7 +76,28 @@
           <div class="segmented" role="tablist">
             <button id="tab-view-daily" class="active" onclick="App.switchView('daily')">รายวัน</button>
             <button id="tab-view-monthly" onclick="App.switchView('monthly')">รายเดือน</button>
+            <button id="tab-view-alerts" onclick="App.switchView('alerts')">🔔 แจ้งเตือน</button>
           </div>
+
+          <!-- Topbar Bell Quick Popover Trigger -->
+          <div class="bell-wrap">
+            <button id="btn-bell-trigger" class="btn btn-soft-red" onclick="App.toggleBellPopover()" title="แจ้งเตือนด่วน 7 วันข้างหน้า">
+              <span>🔔</span>
+              <span id="topbar-bell-count" class="badge-mvp tabular">0</span>
+            </button>
+            <div id="bell-popover" class="bell-popover hidden">
+              <div class="bell-popover-head">
+                <strong>แจ้งเตือนด่วน (7 วันข้างหน้า)</strong>
+                <button class="btn btn-icon" style="width:26px; height:26px; font-size:12px;" onclick="App.closeBellPopover()" aria-label="ปิด">✕</button>
+              </div>
+              <div id="bell-popover-list" class="bell-popover-list"></div>
+              <div class="bell-popover-foot">
+                <button class="link-btn" onclick="App.switchView('alerts'); App.closeBellPopover();">ดูทั้งหมด 30 วัน →</button>
+                <button class="link-btn" onclick="App.switchView('alerts'); App.switchAlertTab('export'); App.closeBellPopover();">📤 Export .ics</button>
+              </div>
+            </div>
+          </div>
+
           <button class="btn mobile-only" onclick="App.openProfileModal()">👤 ดวงฉัน</button>
         </div>
       </header>
@@ -82,6 +106,9 @@
       <!-- VIEW 1: DAILY VIEW (AUTHENTIC NAM EIANG TEAR-OFF SHEET)   -->
       <!-- ========================================================= -->
       <main id="view-daily" class="content-wrap">
+        <!-- Smart 48-Hour Upcoming Alert Banner -->
+        <div id="daily-alert-banner" class="alert-banner hidden"></div>
+
         <div class="daily-grid">
 
           <!-- LEFT: NAM EIANG TEAR-OFF CALENDAR GRAPHIC -->
@@ -472,8 +499,167 @@
         </div>
       </main>
 
+      <!-- ========================================================= -->
+      <!-- VIEW 3: PHASE 3 — SMART ALERTS & REMINDERS CENTER         -->
+      <!-- ========================================================= -->
+      <main id="view-alerts" class="content-wrap hidden">
+        <!-- Alerts Header & Sub-Tabs -->
+        <div class="filter-bar">
+          <div>
+            <h2 style="margin:0; font-size:16px; font-weight:800;">🔔 ศูนย์แจ้งเตือน &amp; วันสำคัญที่จะมาถึง</h2>
+            <div id="alerts-header-sub" style="font-size:12px; color:var(--muted); margin-top:2px;">คำนวณตรงจากปฏิทินน่ำเอี๊ยงและดวงเจ้าชะตาของคุณ</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <button id="btn-push-status" class="btn" onclick="App.requestBrowserPush()">🌐 แจ้งเตือนเบราว์เซอร์: ยังไม่เปิด</button>
+            <button class="btn btn-primary" onclick="App.testMorningNotification()">🔔 ทดสอบแจ้งเตือน</button>
+          </div>
+        </div>
+
+        <div class="alerts-subbar">
+          <div class="segmented" role="tablist">
+            <button id="alert-tab-timeline" class="active" onclick="App.switchAlertTab('timeline')">📅 ไทม์ไลน์ 30 วันข้างหน้า</button>
+            <button id="alert-tab-settings" onclick="App.switchAlertTab('settings')">⚙️ ตั้งค่าการแจ้งเตือน</button>
+            <button id="alert-tab-export" onclick="App.switchAlertTab('export')">📤 ส่งออกปฏิทินมือถือ (.ics)</button>
+          </div>
+          <span id="alerts-active-summary" style="font-size:12px; color:var(--muted); font-weight:600;"></span>
+        </div>
+
+        <!-- SUB-TAB A: 30-DAY TIMELINE -->
+        <section id="alert-panel-timeline" class="alerts-grid">
+          <div style="display:flex; flex-direction:column; gap:12px; min-width:0;">
+            <div class="filter-chips">
+              <button id="atf-all" class="chip active" onclick="App.setAlertFilter('all')">ทั้งหมด</button>
+              <button id="atf-clash" class="chip" onclick="App.setAlertFilter('clash')">⚠️ วันชง/กาลกิณี</button>
+              <button id="atf-buddha" class="chip" onclick="App.setAlertFilter('buddha')">🪷 วันพระ/โกน</button>
+              <button id="atf-chinese" class="chip" onclick="App.setAlertFilter('chinese')">🏮 วันไหว้/จีน</button>
+              <button id="atf-auspicious" class="chip" onclick="App.setAlertFilter('auspicious')">⭐ วันมหามงคล</button>
+              <button id="atf-draw" class="chip" onclick="App.setAlertFilter('draw')">🍀 งวด 1/16</button>
+            </div>
+            <div id="alerts-timeline-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+          </div>
+
+          <aside style="display:flex; flex-direction:column; gap:14px; min-width:0;">
+            <!-- Morning Brief Live Preview -->
+            <div class="card">
+              <div class="card-head" style="margin-bottom:8px;">
+                <h3 class="card-title">☀️ สรุปตอนเช้าวันนี้ (Morning Brief)</h3>
+                <span id="morning-brief-time" style="font-size:12px; color:var(--muted); font-weight:700;">07:00 น.</span>
+              </div>
+              <div id="morning-brief-preview" class="info-box" style="font-size:12.5px; display:flex; flex-direction:column; gap:6px; margin-bottom:10px;"></div>
+              <button class="btn" style="width:100%;" onclick="App.testMorningNotification()">🔔 ทดสอบส่ง Morning Brief</button>
+            </div>
+
+            <!-- 30-Day Quick Stats -->
+            <div class="card">
+              <h3 class="card-title" style="margin-bottom:10px;">📊 สรุปวันสำคัญใน 30 วันข้างหน้า</h3>
+              <div id="alerts-30d-stats" class="auto-preview-grid"></div>
+            </div>
+          </aside>
+        </section>
+
+        <!-- SUB-TAB B: SETTINGS -->
+        <section id="alert-panel-settings" class="alerts-grid hidden">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">เลือกประเภทวันสำคัญที่ต้องการแจ้งเตือน</h3>
+                <p class="card-sub">บันทึกอัตโนมัติในเครื่อง และมีผลทันทีกับไทม์ไลน์ ปุ่มกระดิ่ง และไฟล์ .ics</p>
+              </div>
+            </div>
+            <div id="alerts-rules-list" class="rules-list"></div>
+          </div>
+
+          <aside style="display:flex; flex-direction:column; gap:14px;">
+            <div class="card" style="display:flex; flex-direction:column; gap:12px;">
+              <h3 class="card-title">⏰ จังหวะเวลาแจ้งเตือน</h3>
+              <div>
+                <label class="field-label" for="pref-morning-time">เวลาแจ้งเตือนตอนเช้า (Morning Brief &amp; VALARM)</label>
+                <input id="pref-morning-time" class="field-input" type="time" onchange="App.updateAlertTiming()" />
+              </div>
+              <div>
+                <label class="field-label" for="pref-eve-alarm">เตือนเตรียมตัวคืนก่อนหน้า (สำหรับไฟล์ .ics)</label>
+                <select id="pref-eve-alarm" class="field-input" onchange="App.updateAlertTiming()">
+                  <option value="20:00">20:00 น. (ล่วงหน้า 1 คืน)</option>
+                  <option value="18:00">18:00 น. (เย็นวันก่อนหน้า)</option>
+                  <option value="09:00">09:00 น. (ล่วงหน้า 1 วัน)</option>
+                  <option value="none">เตือนเฉพาะเช้าวันนั้น</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="card" style="display:flex; flex-direction:column; gap:10px; font-size:12.5px;">
+              <h3 class="card-title">📡 ช่องทางการรับแจ้งเตือน</h3>
+              <div class="channel-row">
+                <div><strong>🔔 ในแอพ (Bell + Banner)</strong><div style="color:var(--muted); font-size:12px;">ทำงานอัตโนมัติเมื่อเปิดแอพ</div></div>
+                <span style="color:var(--success); font-weight:800;">เปิดอยู่</span>
+              </div>
+              <div class="channel-row">
+                <div><strong>🌐 Browser Notification</strong><div style="color:var(--muted); font-size:12px;">เด้งเตือนบนเบราว์เซอร์เมื่อเปิดเว็บ</div></div>
+                <button id="settings-push-btn" class="btn" onclick="App.requestBrowserPush()">ขอสิทธิ์เปิด</button>
+              </div>
+              <div class="channel-row" style="border-color:rgba(196,30,34,0.4);">
+                <div><strong style="color:var(--ne-red);">📅 ปฏิทินมือถือ (.ics Export)</strong><div style="color:var(--muted); font-size:12px;">เด้งบน iPhone / Android / Watch แม้ปิดเว็บ</div></div>
+                <button class="btn btn-primary" onclick="App.switchAlertTab('export')">ส่งออก →</button>
+              </div>
+              <div class="channel-row" style="border-style:dashed; opacity:0.75;">
+                <div><strong>💬 LINE OA / Email Digest</strong><div style="color:var(--muted); font-size:12px;">ต้องใช้ Backend (วางโครงไว้สำหรับอนาคต)</div></div>
+                <span style="color:var(--muted); font-weight:700;">Future</span>
+              </div>
+            </div>
+          </aside>
+        </section>
+
+        <!-- SUB-TAB C: EXPORT TO MOBILE CALENDAR (.ICS) -->
+        <section id="alert-panel-export" class="alerts-grid hidden">
+          <div class="card" style="display:flex; flex-direction:column; gap:14px;">
+            <div>
+              <h3 class="card-title">📤 ส่งออกวันสำคัญลง Apple Calendar / Google Calendar (.ics)</h3>
+              <p class="card-sub">สร้างไฟล์ปฏิทินมาตรฐาน RFC-5545 พร้อมตั้งเวลาแจ้งเตือนอัตโนมัติ (VALARM) นำเข้ามือถือได้ในคลิกเดียว</p>
+            </div>
+
+            <div class="form-grid-2">
+              <div>
+                <label class="field-label" for="export-range">ช่วงเวลาที่ต้องการส่งออก</label>
+                <select id="export-range" class="field-input" onchange="App.renderExportSummary()">
+                  <option value="30">30 วันข้างหน้า (1 เดือน)</option>
+                  <option value="90" selected>90 วันข้างหน้า (3 เดือน)</option>
+                  <option value="365">365 วันข้างหน้า (1 ปีเต็ม)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">ตั้งค่าเตือนในปฏิทินมือถือ</label>
+                <div id="export-alarm-desc" class="field-input" style="background:var(--sidebar); color:var(--muted);"></div>
+              </div>
+            </div>
+
+            <div class="info-box">
+              <div style="font-weight:800; margin-bottom:8px;">รายการที่จะถูกสร้างลงไฟล์ <code>nam-eiang-alerts.ics</code></div>
+              <div id="export-preview-counts" class="export-counts-grid"></div>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button class="btn btn-primary" style="padding:10px 18px;" onclick="App.exportBulkICS()">⬇️ ดาวน์โหลดไฟล์ nam-eiang-alerts.ics</button>
+              <button class="btn" onclick="App.switchAlertTab('settings')">ปรับหมวดแจ้งเตือน</button>
+            </div>
+          </div>
+
+          <aside class="card" style="display:flex; flex-direction:column; gap:10px;">
+            <h3 class="card-title">📱 ตัวอย่าง Event เมื่อนำเข้าปฏิทินมือถือ</h3>
+            <div id="export-sample-event" class="info-box" style="font-size:12.5px; display:flex; flex-direction:column; gap:6px;"></div>
+            <div style="font-size:12px; color:var(--muted); line-height:1.5;">
+              <strong>วิธีนำเข้า:</strong><br/>
+              • <strong>iPhone / Mac:</strong> แตะไฟล์ <code>.ics</code> ที่ดาวน์โหลด → กด "เพิ่มทั้งหมด" เข้า Apple Calendar<br/>
+              • <strong>Google Calendar:</strong> เปิด การตั้งค่า → นำเข้าและส่งออก → เลือกไฟล์ <code>.ics</code>
+            </div>
+          </aside>
+        </section>
+      </main>
+
     </div>
   </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <!-- AUTO-CALCULATING BIRTH PROFILE MODAL -->
   <div id="profile-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
@@ -531,6 +717,7 @@
   <script src="js/bazi-engine.js"></script>
   <script src="js/nam-eiang-engine.js"></script>
   <script src="js/thaksa-and-79.js"></script>
+  <script src="js/alerts-engine.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
