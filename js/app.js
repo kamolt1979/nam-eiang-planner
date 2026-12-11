@@ -107,6 +107,7 @@
     science: 'bazi', // 'bazi' | 'thaksa' | '79'
     alertTab: 'timeline', // 'timeline' | 'settings' | 'export'
     alertFilter: 'all',
+    navHistory: [], // stack of { view, neSubView, alertTab }
     selectedDate: new Date(todayObj.getFullYear(), todayObj.getMonth(), todayObj.getDate()),
     monthFilter: 'all',
     showFull9Base: false,
@@ -114,6 +115,54 @@
     alertPrefs: NE.Alerts.loadPrefs(),
     cachedAlerts30: { events: [], countsByType: {} }
   };
+
+  function getNavEntryLabel(entry) {
+    if (!entry) return 'ย้อนกลับ';
+    if (entry.view === 'dashboard') return 'Dashboard';
+    if (entry.view === 'planner') return 'Planner';
+    if (entry.view === 'records') return 'Records';
+    if (entry.view === 'profile') return 'โปรไฟล์';
+    if (entry.view === 'nameiang') {
+      return entry.neSubView === 'monthly' ? 'น่ำเอี๊ยง (เดือน)' : 'น่ำเอี๊ยง (วัน)';
+    }
+    if (entry.view === 'alerts') {
+      if (entry.alertTab === 'settings') return 'ตั้งค่าเตือน';
+      if (entry.alertTab === 'export') return 'ส่งออก .ics';
+      return 'แจ้งเตือน';
+    }
+    return 'ย้อนกลับ';
+  }
+
+  function snapshotNav() {
+    return { view: state.view, neSubView: state.neSubView, alertTab: state.alertTab };
+  }
+
+  function updateBackButton() {
+    const btn = document.getElementById('btn-nav-back');
+    const lbl = document.getElementById('btn-nav-back-label');
+    if (!btn || !lbl) return;
+    if (!state.navHistory.length) {
+      btn.disabled = true;
+      lbl.textContent = 'ย้อนกลับ';
+      btn.setAttribute('title', 'อยู่หน้าแรกแล้ว');
+    } else {
+      const prev = state.navHistory[state.navHistory.length - 1];
+      const prevLabel = getNavEntryLabel(prev);
+      btn.disabled = false;
+      lbl.textContent = prevLabel;
+      btn.setAttribute('title', `กลับไปหน้า ${prevLabel} (Alt+←)`);
+    }
+  }
+
+  function pushNavHistory(entry) {
+    const top = state.navHistory[state.navHistory.length - 1];
+    if (top && top.view === entry.view && top.neSubView === entry.neSubView && top.alertTab === entry.alertTab) {
+      return;
+    }
+    state.navHistory.push(entry);
+    if (state.navHistory.length > 30) state.navHistory.shift();
+    updateBackButton();
+  }
 
   function getDayTheme(lunar, ne, thaksa) {
     // 1. วันไม่มงคล: พื้นน้ำเงิน อักษรสีขาว
@@ -855,6 +904,7 @@
     showToast,
 
     onAuthSessionChanged() {
+      state.navHistory = [];
       state.profile = C.computeUserProfile(loadBirthInput());
       state.alertPrefs = NE.Alerts.loadPrefs();
       if (global.PlannerUI && global.PlannerUI.reloadUser) {
@@ -864,9 +914,10 @@
         global.DashboardUI.renderAuthGate();
       }
       if (NE.Auth && NE.Auth.getCurrentUser()) {
-        App.switchView('dashboard');
+        App.switchView('dashboard', { skipHistory: true });
         renderAll();
       }
+      updateBackButton();
     },
 
     onProfileUpdated() {
@@ -874,11 +925,45 @@
       renderAll();
     },
 
-    switchView(view) {
+    goBack() {
+      if (state.navHistory.length) {
+        const prev = state.navHistory.pop();
+        state.neSubView = prev.neSubView || 'daily';
+        state.alertTab = prev.alertTab || 'timeline';
+        App.switchView(prev.view, { skipHistory: true });
+        if (prev.view === 'alerts') {
+          App.switchAlertTab(state.alertTab, { skipHistory: true });
+        }
+        updateBackButton();
+        return;
+      }
+      if (state.view !== 'dashboard') {
+        App.switchView('dashboard', { skipHistory: true });
+      }
+      updateBackButton();
+    },
+
+    switchView(view, opts) {
+      const skipHistory = Boolean(opts && opts.skipHistory);
+      const prevSnap = snapshotNav();
+      let requestedNeSub = null;
+
       // Backward compatibility if anything requests 'daily' or 'monthly' directly
       if (view === 'daily' || view === 'monthly') {
-        state.neSubView = view;
+        requestedNeSub = view;
         view = 'nameiang';
+      }
+
+      if (!skipHistory) {
+        const viewChanged = view !== prevSnap.view;
+        const subChanged = view === 'nameiang' && requestedNeSub && requestedNeSub !== prevSnap.neSubView;
+        if (viewChanged || subChanged) {
+          pushNavHistory(prevSnap);
+        }
+      }
+
+      if (requestedNeSub) {
+        state.neSubView = requestedNeSub;
       }
       state.view = view;
       ['dashboard', 'planner', 'records', 'nameiang', 'alerts', 'profile'].forEach((v) => {
@@ -893,28 +978,39 @@
       if (view === 'records' && global.DashboardUI) global.DashboardUI.renderRecordsView();
       if (view === 'profile' && global.DashboardUI) global.DashboardUI.renderProfilePage();
       if (view === 'nameiang') {
-        App.switchNamEiangSub(state.neSubView);
+        App.switchNamEiangSub(state.neSubView, { skipHistory: true });
       }
       if (view === 'planner' && global.PlannerUI) global.PlannerUI.render();
       if (view === 'alerts') renderAlertsView();
+      updateBackButton();
     },
 
-    switchNamEiangSub(sub) {
+    switchNamEiangSub(sub, opts) {
+      const skipHistory = Boolean(opts && opts.skipHistory);
+      if (!skipHistory && state.view === 'nameiang' && sub !== state.neSubView) {
+        pushNavHistory(snapshotNav());
+      }
       state.neSubView = sub;
       document.getElementById('view-daily').classList.toggle('hidden', sub !== 'daily');
       document.getElementById('view-monthly').classList.toggle('hidden', sub !== 'monthly');
       document.getElementById('ne-subtab-daily').classList.toggle('active', sub === 'daily');
       document.getElementById('ne-subtab-monthly').classList.toggle('active', sub === 'monthly');
       if (sub === 'monthly') renderMonthly();
+      updateBackButton();
     },
 
-    switchAlertTab(tab) {
+    switchAlertTab(tab, opts) {
+      const skipHistory = Boolean(opts && opts.skipHistory);
+      if (!skipHistory && state.view === 'alerts' && tab !== state.alertTab) {
+        pushNavHistory(snapshotNav());
+      }
       state.alertTab = tab;
       ['timeline', 'settings', 'export'].forEach((t) => {
         document.getElementById(`alert-panel-${t}`).classList.toggle('hidden', tab !== t);
         document.getElementById(`alert-tab-${t}`).classList.toggle('active', tab === t);
       });
       if (tab === 'export') App.renderExportSummary();
+      updateBackButton();
     },
 
     setAlertFilter(f) {
@@ -1316,6 +1412,11 @@
     }
     const tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (e.altKey && e.key === 'ArrowLeft') {
+      e.preventDefault();
+      App.goBack();
+      return;
+    }
     if (state.view === 'alerts' || state.view === 'records' || state.view === 'profile') return;
     if (e.key === 'ArrowLeft') App.stepDate(-1);
     if (e.key === 'ArrowRight') App.stepDate(1);
@@ -1328,7 +1429,8 @@
     global.DashboardUI.renderAuthGate();
   }
   if (NE.Auth && NE.Auth.getCurrentUser()) {
-    App.switchView('dashboard');
+    App.switchView('dashboard', { skipHistory: true });
     renderAll();
   }
+  updateBackButton();
 })(window);
