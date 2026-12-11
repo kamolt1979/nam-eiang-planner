@@ -47,7 +47,8 @@
   const initialBirth = loadBirthInput();
 
   const state = {
-    view: 'daily', // 'daily' | 'monthly' | 'alerts'
+    view: 'planner', // 'planner' | 'nameiang' | 'alerts' (Planner-first default!)
+    neSubView: 'daily', // 'daily' | 'monthly' inside Nam Eiang module
     science: 'bazi', // 'bazi' | 'thaksa' | '79'
     alertTab: 'timeline', // 'timeline' | 'settings' | 'export'
     alertFilter: 'all',
@@ -684,6 +685,22 @@
     }
   }
 
+  function renderAstroWhisper(bundle) {
+    const dot = document.getElementById('astro-whisper-dot');
+    const txt = document.getElementById('astro-whisper-text');
+    if (!dot || !txt) return;
+    dot.className = `astro-dot ${bundle.dayTheme}`;
+    const labelMap = {
+      weekday: 'วันธรรมดา',
+      weekend: 'วันหยุด',
+      auspicious: 'วันมงคล',
+      inauspicious: bundle.ne.isPersonalClash ? `ชงปี${state.profile.zodiac}` : 'วันควรระวัง'
+    };
+    const firstGoodHr = bundle.ne.daytimeHours.find((h) => h.good);
+    const boost = bundle.ne.colors.money[0].name;
+    txt.textContent = `${labelMap[bundle.dayTheme]} • สีเสริม: ${boost}${firstGoodHr ? ' • ยามดี ' + firstGoodHr.label : ''} 🧧`;
+  }
+
   function renderAll() {
     renderProfileSummary();
     refreshAlertsCache();
@@ -692,11 +709,12 @@
     const m = state.selectedDate.getMonth() + 1;
     const d = state.selectedDate.getDate();
     const bundle = getDayBundle(y, m, d);
+    renderAstroWhisper(bundle);
     renderDaily(bundle);
     if (global.PlannerUI) {
       global.PlannerUI.syncBadges();
     }
-    if (state.view === 'monthly') {
+    if (state.view === 'nameiang' && state.neSubView === 'monthly') {
       renderMonthly();
     }
     if (state.view === 'planner' && global.PlannerUI) {
@@ -709,6 +727,7 @@
 
   function triggerTearAnim() {
     const sheet = document.getElementById('ne-sheet');
+    if (!sheet) return;
     sheet.classList.remove('animate-tear');
     void sheet.offsetWidth;
     sheet.classList.add('animate-tear');
@@ -729,15 +748,34 @@
     showToast,
 
     switchView(view) {
+      // Backward compatibility if anything requests 'daily' or 'monthly' directly
+      if (view === 'daily' || view === 'monthly') {
+        state.neSubView = view;
+        view = 'nameiang';
+      }
       state.view = view;
-      ['daily', 'monthly', 'planner', 'alerts'].forEach((v) => {
-        document.getElementById(`view-${v}`).classList.toggle('hidden', view !== v);
-        document.getElementById(`tab-view-${v}`).classList.toggle('active', view === v);
-        document.getElementById(`nav-${v}`).classList.toggle('active', view === v);
+      ['planner', 'nameiang', 'alerts'].forEach((v) => {
+        const viewEl = document.getElementById(`view-${v}`);
+        const tabEl = document.getElementById(`tab-view-${v}`);
+        const navEl = document.getElementById(`nav-${v}`);
+        if (viewEl) viewEl.classList.toggle('hidden', view !== v);
+        if (tabEl) tabEl.classList.toggle('active', view === v);
+        if (navEl) navEl.classList.toggle('active', view === v);
       });
-      if (view === 'monthly') renderMonthly();
+      if (view === 'nameiang') {
+        App.switchNamEiangSub(state.neSubView);
+      }
       if (view === 'planner' && global.PlannerUI) global.PlannerUI.render();
       if (view === 'alerts') renderAlertsView();
+    },
+
+    switchNamEiangSub(sub) {
+      state.neSubView = sub;
+      document.getElementById('view-daily').classList.toggle('hidden', sub !== 'daily');
+      document.getElementById('view-monthly').classList.toggle('hidden', sub !== 'monthly');
+      document.getElementById('ne-subtab-daily').classList.toggle('active', sub === 'daily');
+      document.getElementById('ne-subtab-monthly').classList.toggle('active', sub === 'monthly');
+      if (sub === 'monthly') renderMonthly();
     },
 
     switchAlertTab(tab) {
@@ -799,7 +837,8 @@
       if (y && m && d) {
         state.selectedDate = new Date(y, m - 1, d);
         App.closeBellPopover();
-        App.switchView('daily');
+        App.switchView('nameiang');
+        App.switchNamEiangSub('daily');
         triggerTearAnim();
         renderAll();
       }

@@ -163,25 +163,68 @@
       </div>`;
   }
 
-  /* ---------- 2. TEMPLATE TOOLBAR & STUDIO DRAWER ---------- */
+  /* ---------- 2. VISUAL TEMPLATE PICKER STRIP & STUDIO DRAWER ---------- */
+  function renderThumbWire(thumbKey) {
+    if (thumbKey === 'trello') {
+      return '<div class="tpl-mini-wire" style="grid-template-columns:repeat(4,1fr);"><div class="tpl-mini-block"></div><div class="tpl-mini-block tint"></div><div class="tpl-mini-block tint"></div><div class="tpl-mini-block"></div></div>';
+    }
+    if (thumbKey === 'goodnotes') {
+      return '<div class="tpl-mini-wire" style="grid-template-columns:1fr 1fr;"><div class="tpl-mini-block"></div><div class="tpl-mini-block tint"></div></div>';
+    }
+    if (thumbKey === 'eisenhower') {
+      return '<div class="tpl-mini-wire" style="grid-template-columns:2fr 1fr;"><div class="tpl-mini-wire" style="height:100%; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr;"><div class="tpl-mini-block tint"></div><div class="tpl-mini-block"></div><div class="tpl-mini-block"></div><div class="tpl-mini-block"></div></div><div class="tpl-mini-block"></div></div>';
+    }
+    if (thumbKey === 'wellness') {
+      return '<div class="tpl-mini-wire" style="grid-template-columns:repeat(3,1fr); grid-template-rows:1fr 1fr;"><div class="tpl-mini-block tint"></div><div class="tpl-mini-block"></div><div class="tpl-mini-block"></div><div class="tpl-mini-block" style="grid-column:span 3;"></div></div>';
+    }
+    if (thumbKey === 'astro') {
+      return '<div class="tpl-mini-wire" style="grid-template-columns:1fr 2fr; grid-template-rows:1fr 1fr;"><div class="tpl-mini-block astro" style="grid-row:span 2;"></div><div class="tpl-mini-block"></div><div class="tpl-mini-block tint"></div></div>';
+    }
+    if (thumbKey === 'blank') {
+      return '<div class="tpl-mini-wire" style="grid-template-columns:1fr;"><div class="tpl-mini-block" style="border-style:dashed; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; color:var(--accent);">+ Build</div></div>';
+    }
+    // executive / custom bento default
+    return '<div class="tpl-mini-wire" style="grid-template-columns:repeat(3,1fr); grid-template-rows:1fr 1fr;"><div class="tpl-mini-block tint"></div><div class="tpl-mini-block"></div><div class="tpl-mini-block"></div><div class="tpl-mini-block" style="grid-column:span 2;"></div><div class="tpl-mini-block"></div></div>';
+  }
+
   function renderToolbar() {
     const tpl = getActiveTemplate();
-    const sel = document.getElementById('planner-template-select');
-    sel.innerHTML = tplState.templates
-      .map((t) => `<option value="${t.id}" ${t.id === tpl.id ? 'selected' : ''}>${t.icon} ${esc(t.name)}${t.builtIn ? '' : ' (Custom)'}</option>`)
-      .join('');
+    const isBento = !tpl.layoutType || tpl.layoutType === 'bento';
+
+    const descEl = document.getElementById('planner-tpl-desc');
+    if (descEl) descEl.textContent = `${tpl.icon} ${tpl.name} — ${tpl.desc || 'Custom Bento Template'}`;
+
+    const stripEl = document.getElementById('template-picker-strip');
+    if (stripEl) {
+      stripEl.innerHTML = tplState.templates
+        .map((t) => {
+          const active = t.id === tpl.id;
+          return `
+            <button class="tpl-thumb-card ${active ? 'active' : ''}" onclick="PlannerUI.selectTemplate('${t.id}')">
+              ${renderThumbWire(t.thumbKey || 'executive')}
+              <div style="font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:${active ? 'var(--accent)' : 'var(--text)'};">
+                ${t.icon} ${esc(t.name)}
+              </div>
+            </button>`;
+        })
+        .join('');
+    }
 
     const editBtn = document.getElementById('btn-edit-layout');
-    editBtn.className = editMode ? 'btn btn-primary' : 'btn';
-    editBtn.textContent = editMode ? '✓ กำลังแก้ไข Layout' : '✏️ แก้ไข Layout';
+    editBtn.className = editMode && isBento ? 'btn btn-primary' : 'btn';
+    editBtn.textContent = !isBento
+      ? '✏️ Custom Bento'
+      : editMode
+      ? '✓ กำลังแก้ไข Layout'
+      : '✏️ แก้ไข Layout';
 
     const drawer = document.getElementById('planner-studio-drawer');
-    drawer.classList.toggle('hidden', !editMode);
+    drawer.classList.toggle('hidden', !(editMode && isBento));
 
     const delBtn = document.getElementById('btn-delete-template');
     if (delBtn) delBtn.classList.toggle('hidden', Boolean(tpl.builtIn));
 
-    if (editMode) {
+    if (editMode && isBento) {
       const activeTypes = new Set(tpl.widgets.map((w) => w.type));
       document.getElementById('studio-widget-catalog').innerHTML = P.WIDGET_CATALOG.map((item) => {
         const added = activeTypes.has(item.type);
@@ -601,14 +644,14 @@
             </div>
             ${clashNudge}
           </div>
-          <button class="btn" style="font-size:12px; padding:6px;" onclick="App.switchView('daily')">ดูแผ่นฉีกน่ำเอี๊ยงเต็มใบ →</button>`;
+          <button class="btn" style="font-size:12px; padding:6px;" onclick="App.switchView('nameiang'); App.switchNamEiangSub('daily');">ดูแผ่นฉีกน่ำเอี๊ยงเต็มใบ →</button>`;
       }
 
       case 'astro_summary': {
         return `
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
             <span class="score-pill ${bundle.synthesis.score >= 80 ? 'good' : bundle.synthesis.score < 65 ? 'warn' : 'mid'}">พลังวันรวม: ${bundle.synthesis.score}/100</span>
-            <button class="link-btn" onclick="App.switchView('daily')">เจาะลึก 4 ศาสตร์ →</button>
+            <button class="link-btn" onclick="App.switchView('nameiang'); App.switchNamEiangSub('daily');">เจาะลึก 4 ศาสตร์ →</button>
           </div>
           <div class="summary-callout" style="font-size:12.5px;">
             <p style="margin:0;">${bundle.synthesis.summaryHtml}</p>
@@ -670,14 +713,197 @@
     }
   }
 
-  /* ---------- 4. BENTO GRID RENDERER ---------- */
+  /* ---------- 4. MULTI-LAYOUT CANVAS RENDERERS (BENTO / TRELLO KANBAN / GOODNOTES SHEET) ---------- */
+  let dragTaskId = null;
+
+  function getTaskKanbanCol(t) {
+    if (t.done) return 'done';
+    if (t.kanbanCol && ['backlog', 'today', 'doing', 'done'].includes(t.kanbanCol)) return t.kanbanCol;
+    return t.isTop3 ? 'doing' : 'today';
+  }
+
+  function renderKanbanBoard(dateIso, tasks) {
+    const cols = [
+      { key: 'backlog', title: '📥 Backlog', next: 'today' },
+      { key: 'today', title: '📌 Today', next: 'doing' },
+      { key: 'doing', title: '⚡ In Progress', next: 'done' },
+      { key: 'done', title: '✓ Done', next: 'today' }
+    ];
+
+    return `
+      <div class="kanban-board">
+        ${cols
+          .map((col) => {
+            const items = tasks.filter((t) => getTaskKanbanCol(t) === col.key);
+            return `
+              <div class="kanban-col"
+                ondragover="event.preventDefault(); this.classList.add('drag-over');"
+                ondragleave="this.classList.remove('drag-over');"
+                ondrop="PlannerUI.onKanbanDrop(event, '${col.key}')">
+                <div class="kanban-col-head">
+                  <span>${col.title}</span>
+                  <span class="badge-mvp tabular">${items.length}</span>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:8px; flex:1;">
+                  ${
+                    items.length
+                      ? items
+                          .map(
+                            (t) => `
+                        <div class="kanban-card ${col.key === 'done' ? 'done' : ''}" draggable="true" ondragstart="PlannerUI.onKanbanDragStart(event, '${t.id}')">
+                          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                            <div style="display:flex; gap:5px; align-items:center;">
+                              <span class="prio-pill prio-${t.priority}">${t.priority}</span>
+                              <span class="tag-pill">${esc(t.tag)}</span>
+                            </div>
+                            <button class="edit-mini-btn" title="ลบงาน" onclick="PlannerUI.deleteTask('${t.id}')">✕</button>
+                          </div>
+                          <div style="font-weight:700; ${col.key === 'done' ? 'text-decoration:line-through;' : ''}">${esc(t.title)}</div>
+                          <div style="display:flex; align-items:center; justify-content:space-between; padding-top:6px; border-top:1px solid var(--border); font-size:11.5px; color:var(--muted);">
+                            <span>${t.startHour !== null && t.startHour !== undefined ? '⏱️ ' + String(t.startHour).padStart(2, '0') + ':00' : (t.subtasks && t.subtasks.length ? '☑ ' + t.subtasks.filter((s) => s.done).length + '/' + t.subtasks.length : 'ลากย้ายคอลัมน์ได้')}</span>
+                            <button class="link-btn" style="font-size:11.5px;" onclick="PlannerUI.moveTaskKanban('${t.id}', '${col.next}')">${col.key === 'done' ? '↩ Reopen' : 'ถัดไป →'}</button>
+                          </div>
+                        </div>`
+                          )
+                          .join('')
+                      : '<div style="font-size:12px; color:var(--muted); text-align:center; padding:18px 8px; border:1px dashed var(--border-strong); border-radius:10px;">ลากการ์ดมาวางที่นี่</div>'
+                  }
+                </div>
+                <form style="display:flex; gap:5px;" onsubmit="event.preventDefault(); PlannerUI.quickAddTask(this, { kanbanCol: '${col.key}', done: ${col.key === 'done'} });">
+                  <input class="field-input" name="title" type="text" placeholder="+ Add a card..." style="padding:6px 9px; font-size:12px;" required />
+                  <button class="btn btn-primary" type="submit" style="padding:6px 10px;">+</button>
+                </form>
+              </div>`;
+          })
+          .join('')}
+      </div>`;
+  }
+
+  function renderGoodNotesSpread(dateIso, bundle, tasks) {
+    const meta = P.getDailyMeta(data, dateIso);
+    const top3 = tasks.filter((t) => t.isTop3).slice(0, 3);
+    const auspiciousHours = new Set();
+    bundle.ne.daytimeHours.forEach((h) => {
+      if (h.good) {
+        const s = Number(h.label.split('-')[0]);
+        auspiciousHours.add(s);
+        auspiciousHours.add(s + 1);
+      }
+    });
+    const unscheduled = tasks.filter((t) => !t.done && (t.startHour === null || t.startHour === undefined));
+
+    const hoursHtml = Array.from({ length: 14 }, (_, idx) => 7 + idx)
+      .map((hr) => {
+        const slotTask = tasks.find((t) => Number(t.startHour) === hr);
+        const isGood = auspiciousHours.has(hr);
+        return `
+          <div style="display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid var(--border); font-size:12.5px;">
+            <span class="tabular" style="width:46px; font-weight:${slotTask ? '800' : '600'}; color:${slotTask ? 'var(--accent)' : 'var(--muted)'};">${String(hr).padStart(2, '0')}:00</span>
+            <span style="width:7px; height:7px; border-radius:50%; background:${isGood ? 'var(--ne-red)' : 'transparent'}; flex-shrink:0;" title="${isGood ? 'ยามมงคล' : ''}"></span>
+            <div style="flex:1; min-width:0;">
+              ${
+                slotTask
+                  ? `<div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                      <label style="display:flex; align-items:center; gap:6px; cursor:pointer; ${slotTask.done ? 'text-decoration:line-through; opacity:0.55;' : 'font-weight:700;'}">
+                        <input type="checkbox" ${slotTask.done ? 'checked' : ''} onchange="PlannerUI.toggleTask('${slotTask.id}')" style="accent-color:var(--accent);" />
+                        <span>${esc(slotTask.title)} (${slotTask.durationMin || 60}m)</span>
+                      </label>
+                      <button class="edit-mini-btn" onclick="PlannerUI.assignTaskHour('${slotTask.id}', '')">✕</button>
+                    </div>`
+                  : unscheduled.length
+                  ? `<select style="width:100%; border:none; background:transparent; color:var(--muted); font-size:12px;" onchange="if(this.value) PlannerUI.assignTaskHour(this.value, ${hr});">
+                      <option value="">${isGood ? '— ว่าง (ยามมงคล) —' : ''}</option>
+                      ${unscheduled.map((u) => `<option value="${u.id}">+ ${esc(u.title)}</option>`).join('')}
+                    </select>`
+                  : `<span style="color:var(--muted); opacity:0.45; font-size:11.5px;">${isGood ? 'ยามมงคล' : ''}</span>`
+              }
+            </div>
+          </div>`;
+      })
+      .join('');
+
+    return `
+      <div class="gn-spread">
+        <div class="gn-spread-head">
+          <div>
+            <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted);">GoodNotes Daily Focus Spread</div>
+            <div style="font-size:20px; font-weight:900; margin-top:2px;">วัน${bundle.ne.wdTh}ที่ ${bundle.d} ${C.MONTHS_TH[bundle.m - 1]} ${bundle.y + 543}</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:14px; font-size:12.5px; color:var(--muted);">
+            <span>💧 น้ำ: <button class="link-btn" onclick="PlannerUI.setWater(${(meta.water || 0) >= 8 ? 0 : (meta.water || 0) + 1})">${meta.water || 0}/8 แก้ว (+1)</button></span>
+            <span>🎨 สีเสริม: <strong style="color:var(--text);">${bundle.ne.colors.money[0].name}</strong></span>
+            <span style="font-size:11.5px;">จุดแดง = ยามมงคล</span>
+          </div>
+        </div>
+        <div class="gn-spread-pages">
+          <!-- Left Page: Priorities + Lined Paper Notes -->
+          <div class="gn-page">
+            <div>
+              <div class="gn-section-kicker">Top 3 Priorities</div>
+              ${
+                top3.length
+                  ? top3
+                      .map(
+                        (t, i) => `
+                    <label style="display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--border); font-size:13.5px; cursor:pointer;">
+                      <input type="checkbox" ${t.done ? 'checked' : ''} onchange="PlannerUI.toggleTask('${t.id}')" style="accent-color:var(--accent); width:16px; height:16px;" />
+                      <span style="${t.done ? 'text-decoration:line-through; color:var(--muted);' : 'font-weight:700;'}">${i + 1}. ${esc(t.title)}</span>
+                    </label>`
+                      )
+                      .join('')
+                  : '<div style="font-size:12.5px; color:var(--muted); padding:8px 0;">ยังไม่ได้กำหนด Top 3</div>'
+              }
+              <form style="display:flex; gap:6px; margin-top:10px;" onsubmit="event.preventDefault(); PlannerUI.quickAddTask(this, { isTop3: ${top3.length < 3}, priority: 'P1' });">
+                <input class="field-input" name="title" type="text" placeholder="+ เพิ่มรายการลงหน้าสมุดวันนี้..." style="font-size:12.5px;" required />
+                <button class="btn btn-primary" type="submit">เพิ่ม</button>
+              </form>
+            </div>
+
+            <div>
+              <div class="gn-section-kicker">Lined Paper Notes &amp; Gratitude</div>
+              <textarea rows="6" class="field-input gn-lined-paper" style="padding:2px 12px; font-size:13.5px;" placeholder="เขียนบันทึกอิสระ ไอเดีย หรือสิ่งดี ๆ ที่เกิดขึ้นวันนี้..." oninput="PlannerUI.updateNoteField('notes', this.value)">${esc(meta.notes)}</textarea>
+            </div>
+
+            <label style="display:flex; align-items:center; justify-content:space-between; border:1px solid var(--border); background:var(--bg); border-radius:10px; padding:9px 12px; font-size:12.5px; cursor:pointer;">
+              <span><strong>🌙 Evening Shutdown</strong> — ทบทวนปิดวันเรียบร้อย</span>
+              <input type="checkbox" ${meta.shutdownDone ? 'checked' : ''} onchange="PlannerUI.toggleShutdown(this.checked)" style="accent-color:var(--success); width:16px; height:16px;" />
+            </label>
+          </div>
+
+          <!-- Right Page: Clean Hourly Schedule -->
+          <div class="gn-page">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div class="gn-section-kicker" style="margin-bottom:4px;">Hourly Schedule (07:00 – 20:00)</div>
+                <button class="link-btn" onclick="PlannerUI.exportTimeblockICS()">📅 .ics</button>
+              </div>
+              <div>${hoursHtml}</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
   function renderBentoGrid(dateIso) {
     const tpl = getActiveTemplate();
     const bundle = getDayBundleByIso(dateIso);
     const tasks = P.getTasksForDate(data, dateIso);
     const grid = document.getElementById('planner-bento-grid');
 
-    if (!tpl.widgets.length) {
+    if (tpl.layoutType === 'kanban') {
+      grid.className = '';
+      grid.innerHTML = renderKanbanBoard(dateIso, tasks);
+      return;
+    }
+
+    if (tpl.layoutType === 'goodnotes') {
+      grid.className = '';
+      grid.innerHTML = renderGoodNotesSpread(dateIso, bundle, tasks);
+      return;
+    }
+
+    grid.className = 'bento-grid';
+    if (!tpl.widgets || !tpl.widgets.length) {
       grid.innerHTML = `
         <div class="bento-widget bento-span-12" style="text-align:center; padding:32px; border-style:dashed;">
           <div style="font-size:15px; font-weight:800;">หน้ากระดาษนี้ยังว่างอยู่</div>
@@ -740,12 +966,45 @@
     // Template Studio Controls
     selectTemplate(tplId) {
       tplState.activeTemplateId = tplId;
+      editMode = tplId === 'tpl_blank';
       P.saveTemplateState(tplState);
       PlannerUI.render();
     },
 
     toggleEditMode() {
+      const tpl = getActiveTemplate();
+      if (tpl.layoutType && tpl.layoutType !== 'bento') {
+        tplState.activeTemplateId = 'tpl_blank';
+        editMode = true;
+        P.saveTemplateState(tplState);
+        PlannerUI.render();
+        notify('✨ เข้าสู่ Custom Bento Builder', 'สลับเป็นหน้าแก้ไข Layout ให้แล้ว', 'เลือกหยิบ Widget จากคลังมาวางและปรับขนาดได้อิสระ', 'tone-good');
+        return;
+      }
       editMode = !editMode;
+      PlannerUI.render();
+    },
+
+    onKanbanDragStart(e, taskId) {
+      dragTaskId = taskId;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', taskId);
+    },
+
+    onKanbanDrop(e, targetCol) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      const id = dragTaskId || e.dataTransfer.getData('text/plain');
+      dragTaskId = null;
+      if (id) PlannerUI.moveTaskKanban(id, targetCol);
+    },
+
+    moveTaskKanban(taskId, targetCol) {
+      const t = data.tasks.find((x) => x.id === taskId);
+      if (!t) return;
+      t.kanbanCol = targetCol;
+      t.done = targetCol === 'done';
+      P.saveData(data);
       PlannerUI.render();
     },
 
@@ -968,7 +1227,8 @@
         id: P.uid('t'),
         title,
         dateIso,
-        done: false,
+        done: Boolean(overrides && overrides.done),
+        kanbanCol: (overrides && overrides.kanbanCol) || (isTop3 ? 'doing' : 'today'),
         priority,
         tag,
         quadrant,
@@ -988,6 +1248,7 @@
       const t = data.tasks.find((x) => x.id === taskId);
       if (!t) return;
       t.done = !t.done;
+      t.kanbanCol = t.done ? 'done' : (t.isTop3 ? 'doing' : 'today');
       P.saveData(data);
       PlannerUI.render();
     },

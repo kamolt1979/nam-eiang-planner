@@ -12,7 +12,7 @@
 
   const NE = (global.NamEiang = global.NamEiang || {});
   const DATA_KEY = 'nam_eiang_planner_data_v1';
-  const TPL_KEY = 'nam_eiang_planner_templates_v1';
+  const TPL_KEY = 'nam_eiang_planner_templates_v2';
 
   const WIDGET_CATALOG = [
     {
@@ -108,59 +108,98 @@
   const STARTER_TEMPLATES = [
     {
       id: 'tpl_executive',
-      name: 'Executive Deep Work',
+      name: 'Executive Bento',
       icon: '💼',
+      layoutType: 'bento',
+      thumbKey: 'executive',
       builtIn: true,
-      desc: 'เน้นวางแผนเวลาจริงจัง: Mini น่ำเอี๊ยง + Top 3 + Timeblock + To-Do + Pomodoro + Notes',
+      desc: 'Bento Grid 3 คอลัมน์สมดุล: Top 3 + To-Do + Timeblock ด้านบน และ Daily Note + Pomodoro ด้านล่าง',
       widgets: [
-        { id: 'w1', type: 'astro_mini', span: 4, title: 'น่ำเอี๊ยง & สีมงคลวันนี้' },
-        { id: 'w2', type: 'top3', span: 4, title: 'Top 3 Priorities (MIT)' },
-        { id: 'w3', type: 'pomodoro', span: 4, title: 'Pomodoro Focus Timer' },
-        { id: 'w4', type: 'tasks', span: 6, title: 'To-Do List & Inbox' },
-        { id: 'w5', type: 'timeblock', span: 6, title: 'Timeblock (+ ยามมงคล)' },
-        { id: 'w6', type: 'notes', span: 12, title: 'Daily Notes & Evening Shutdown' }
+        { id: 'w1', type: 'top3', span: 4, title: 'Top 3 Priorities (MIT)' },
+        { id: 'w2', type: 'tasks', span: 4, title: 'To-Do List & Inbox' },
+        { id: 'w3', type: 'timeblock', span: 4, title: 'Hourly Timeblock' },
+        { id: 'w4', type: 'notes', span: 8, title: 'Daily Note & Shutdown' },
+        { id: 'w5', type: 'pomodoro', span: 4, title: 'Pomodoro Focus Timer' }
       ]
     },
     {
-      id: 'tpl_eisenhower',
-      name: 'Eisenhower Action',
-      icon: '📊',
+      id: 'tpl_trello',
+      name: 'Trello Kanban',
+      icon: '▥',
+      layoutType: 'kanban',
+      thumbKey: 'trello',
       builtIn: true,
-      desc: 'คัดแยกงานด่วน-สำคัญ 4 ช่อง พร้อมสรุปดวง 4 ศาสตร์และไทม์ไลน์ยามมงคล',
+      desc: 'กระดาน Kanban 4 คอลัมน์สไตล์ Trello (Backlog • Today • In Progress • Done) ลากการ์ดข้ามคอลัมน์ได้ทันที',
+      widgets: []
+    },
+    {
+      id: 'tpl_goodnotes',
+      name: 'GoodNotes Sheet',
+      icon: '📓',
+      layoutType: 'goodnotes',
+      thumbKey: 'goodnotes',
+      builtIn: true,
+      desc: 'สมุดโน้ต 2 หน้าซ้าย-ขวา (Stationery Spread): ซ้ายเป็น Top 3 + กระดาษมีเส้นจดบันทึก, ขวาเป็นตารางเวลารายชั่วโมงสะอาดตา',
+      widgets: []
+    },
+    {
+      id: 'tpl_eisenhower',
+      name: 'Eisenhower 2×2',
+      icon: '📊',
+      layoutType: 'bento',
+      thumbKey: 'eisenhower',
+      builtIn: true,
+      desc: 'เน้นจัดลำดับความสำคัญ: ตาราง 4 ช่องขนาดใหญ่ (ทำทันที / วางแผน / มอบหมาย / ตัดออก) คู่กับ Top 3 และ Timeblock',
       widgets: [
-        { id: 'e1', type: 'astro_summary', span: 8, title: 'สรุปดวงประจำวัน (4 ศาสตร์)' },
-        { id: 'e2', type: 'astro_mini', span: 4, title: 'สีมงคล & ฤกษ์ย่อ' },
-        { id: 'e3', type: 'eisenhower', span: 8, title: 'Eisenhower Matrix (4 ช่อง)' },
-        { id: 'e4', type: 'top3', span: 4, title: 'Top 3 โฟกัสวันนี้' },
-        { id: 'e5', type: 'tasks', span: 6, title: 'คลังงานทั้งหมด (Inbox)' },
-        { id: 'e6', type: 'timeblock', span: 6, title: 'ตารางเวลายามมงคล' }
+        { id: 'e1', type: 'eisenhower', span: 8, title: 'Eisenhower Matrix (4 ช่อง)' },
+        { id: 'e2', type: 'top3', span: 4, title: 'Top 3 โฟกัสวันนี้' },
+        { id: 'e3', type: 'tasks', span: 6, title: 'คลังงานทั้งหมด (Inbox)' },
+        { id: 'e4', type: 'timeblock', span: 6, title: 'ตารางเวลารายชั่วโมง' }
       ]
     },
     {
       id: 'tpl_balanced',
-      name: 'Balanced Life & Habit',
+      name: 'Balanced Habit',
       icon: '🌿',
+      layoutType: 'bento',
+      thumbKey: 'wellness',
       builtIn: true,
-      desc: 'สมดุลงาน-ชีวิต-สุขภาพ: To-Do + Habit Tracker + น้ำ/อารมณ์ + Countdown + น่ำเอี๊ยง',
+      desc: 'เน้นสมดุลชีวิตและสุขภาพ: น้ำดื่ม & อารมณ์ + Flexible Weekly Habits + Countdown + Light To-Do + Gratitude',
       widgets: [
-        { id: 'b1', type: 'astro_mini', span: 4, title: 'น่ำเอี๊ยง & สีมงคล' },
-        { id: 'b2', type: 'wellness', span: 4, title: 'น้ำดื่ม & เช็กอารมณ์' },
+        { id: 'b1', type: 'wellness', span: 4, title: 'น้ำดื่ม & เช็กอารมณ์' },
+        { id: 'b2', type: 'habits', span: 4, title: 'Flexible Weekly Habits' },
         { id: 'b3', type: 'countdown', span: 4, title: 'Countdown เป้าหมาย' },
-        { id: 'b4', type: 'top3', span: 4, title: 'Top 3 วันนี้' },
-        { id: 'b5', type: 'tasks', span: 8, title: 'To-Do List ประจำวัน' },
-        { id: 'b6', type: 'habits', span: 6, title: 'Habit Tracker รายสัปดาห์' },
-        { id: 'b7', type: 'notes', span: 6, title: 'Gratitude & บันทึกประจำวัน' }
+        { id: 'b4', type: 'tasks', span: 6, title: 'Light Daily To-Do' },
+        { id: 'b5', type: 'notes', span: 6, title: 'Gratitude & บันทึกประจำวัน' }
+      ]
+    },
+    {
+      id: 'tpl_astro',
+      name: 'Astro-Work Hybrid',
+      icon: '🧧',
+      layoutType: 'bento',
+      thumbKey: 'astro',
+      builtIn: true,
+      desc: 'ผสาน Minimal Planner กับน่ำเอี๊ยง: Mini น่ำเอี๊ยงย่อ + สรุปดวง 4 ศาสตร์ + Timeblock ยามมงคล + Top 3',
+      widgets: [
+        { id: 'a1', type: 'astro_mini', span: 4, title: 'น่ำเอี๊ยง & สีมงคลวันนี้' },
+        { id: 'a2', type: 'astro_summary', span: 8, title: 'สรุปดวงประจำวัน (4 ศาสตร์)' },
+        { id: 'a3', type: 'top3', span: 4, title: 'Top 3 Priorities' },
+        { id: 'a4', type: 'tasks', span: 4, title: 'To-Do List' },
+        { id: 'a5', type: 'timeblock', span: 4, title: 'Timeblock (+ ยามมงคล)' }
       ]
     },
     {
       id: 'tpl_blank',
-      name: 'Blank Canvas',
+      name: 'Custom Builder',
       icon: '✨',
+      layoutType: 'bento',
+      thumbKey: 'blank',
       builtIn: true,
-      desc: 'หน้ากระดาษเปล่าสำหรับกด "+ เพิ่ม Widget" ออกแบบ Layout เองตั้งแต่ศูนย์',
+      desc: 'หน้ากระดาษเปล่าสำหรับกด "✏️ แก้ไข Layout" เพื่อเลือกหยิบ Widget วางเอง ปรับขนาด และเซฟเป็น Template ส่วนตัว',
       widgets: [
-        { id: 'k1', type: 'tasks', span: 6, title: 'To-Do List' },
-        { id: 'k2', type: 'astro_mini', span: 6, title: 'น่ำเอี๊ยงย่อ' }
+        { id: 'k1', type: 'top3', span: 6, title: 'Top 3 Priorities' },
+        { id: 'k2', type: 'timeblock', span: 6, title: 'Hourly Timeblock' }
       ]
     }
   ];
