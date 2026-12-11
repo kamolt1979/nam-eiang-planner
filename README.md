@@ -17,6 +17,11 @@
   - **มหาทักษา (Maha Thaksa):** ผัง 8 ทิศ 3×3 เทียบวันเกิด (ตัดวัน 06:00 น. และแยกพุธกลางวัน/ราหู)
   - **เลข 7 ตัว 9 ฐาน:** ตารางฐาน 1–4 และสลับดูครบ 9 ฐาน พร้อมชี้ภพเด่นและข้อควรระวัง
 - **คำนวณดวงส่วนตัวอัตโนมัติ:** กรอกเฉพาะวันเกิด เวลาเกิด และจังหวัดเกิด (รองรับ 25 จังหวัดในไทย) แอพคำนวณ **ดิถีปาจื่อ**, **ราศี (นิรายนะ)**, **ลัคนา (นิรายนะ)**, วันเกิดมหาทักษา และปีนักษัตรให้อัตโนมัติ พร้อมบันทึกไว้ใน `localStorage`
+- **Bento Planner & Custom Template Studio (Phase 2):**
+  - แถบ **Short Brief 3 วัน (เมื่อวาน • วันนี้ • พรุ่งนี้)** พร้อมปุ่มดึงงานค้างจากเมื่อวานเข้าวันนี้ในคลิกเดียว และพรีวิววันชง/วันมงคลของพรุ่งนี้
+  - **12-Column Responsive Bento Grid** (รองรับ Desktop, Tablet, Mobile) ลากวางสลับตำแหน่ง ปรับความกว้าง (`1/3`, `1/2`, `2/3`, เต็มจอ) เปลี่ยนชื่อหัวการ์ด และบันทึกเป็น Custom Template ได้ไม่จำกัด พร้อม Export/Import JSON
+  - **11 Built-in Widgets:** Top 3 Priorities, To-Do & Quick Inbox (Priority/Tag/Subtasks/Recurring), Hourly Timeblock (+ แถบยามมงคลน่ำเอี๊ยง & Export `.ics`), Eisenhower Matrix, Pomodoro Focus Timer, Flexible Habit Tracker, Water & Mood Check-in, Daily Notes & Evening Shutdown, Mini น่ำเอี๊ยง, สรุปดวง 3 บรรทัด และ Countdown เป้าหมาย
+  - **Weekly Review Modal:** สรุปกราฟงานสำเร็จ 7 วัน เทียบธีมสีวันน่ำเอี๊ยง รอบ Pomodoro และ Habit รายสัปดาห์
 - **ศูนย์แจ้งเตือนวันสำคัญ (Phase 3):**
   - ไทม์ไลน์วันสำคัญ 30 วันข้างหน้า (วันพระ/วันโกน, วันชิวอิก/จับโหงว/ไหว้เจ้าพร้อมไกด์ของไหว้, วันชงส่วนตัว/กาลกิณี, วันมหามงคล, วันเลขเด่น 1/16)
   - ปุ่มกระดิ่ง `🔔` บน Topbar และแถบเตือนล่วงหน้า 48 ชม. บนหน้ารายวัน
@@ -34,7 +39,9 @@ nam-eiang-planner/
 │   ├── nam-eiang-engine.js # 12 วันจักรพรรดิ, ชง, ทิศ, ยาม, สีมงคล, เลขนำโชค
 │   ├── thaksa-and-79.js    # มหาทักษา, เลข 7 ตัว 9 ฐาน, สรุปประจำวัน 3 บรรทัด
 │   ├── alerts-engine.js    # ศูนย์แจ้งเตือน 30 วัน, Browser Push, ส่งออก .ics
-│   └── app.js              # UI Controller & LocalStorage State
+│   ├── planner-engine.js   # Unified Tasks, Habits, Bento Templates, Timeblock .ics
+│   ├── planner-ui.js       # Bento Grid Studio, 11 Widgets, Pomodoro, Weekly Review
+│   └── app.js              # App Shell & Multi-View Controller
 ├── .nojekyll
 └── README.md
 ```
@@ -45,6 +52,3 @@ nam-eiang-planner/
 python3 -m http.server 8080
 ```
 จากนั้นเปิด `http://localhost:8080`
-
-## Roadmap
-- **Phase 2 (Next):** To-Do List & Timeblock Planner ที่แนะนำช่วงเวลาทำงานตามฤกษ์และยามมงคลของวัน

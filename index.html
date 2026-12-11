@@ -25,25 +25,22 @@
         </div>
 
         <nav style="margin-top: 16px;">
-          <div class="nav-section-label">โมดูลที่เปิดใช้งาน</div>
+          <div class="nav-section-label">โมดูลหลัก</div>
           <div class="nav-list">
             <button id="nav-daily" class="nav-btn active" onclick="App.switchView('daily')">
               <span>🧧 รายวัน (แผ่นฉีก)</span>
-              <span class="badge-mvp">MVP</span>
             </button>
             <button id="nav-monthly" class="nav-btn" onclick="App.switchView('monthly')">
               <span>🗓️ รายเดือน &amp; หาฤกษ์</span>
+            </button>
+            <button id="nav-planner" class="nav-btn" onclick="App.switchView('planner')">
+              <span>☑️ Planner &amp; Studio</span>
+              <span id="sidebar-planner-badge" class="badge-mvp tabular">0</span>
             </button>
             <button id="nav-alerts" class="nav-btn" onclick="App.switchView('alerts')">
               <span>🔔 แจ้งเตือนวันสำคัญ</span>
               <span id="sidebar-alert-badge" class="badge-mvp tabular">0</span>
             </button>
-          </div>
-
-          <div class="nav-section-label">เฟสถัดไป (Roadmap)</div>
-          <div class="nav-list">
-            <div class="nav-future"><span>☑️ To-Do List</span><span>Phase 2</span></div>
-            <div class="nav-future"><span>⏱️ Timeblock Planner</span><span>Phase 2</span></div>
           </div>
         </nav>
       </div>
@@ -76,6 +73,7 @@
           <div class="segmented" role="tablist">
             <button id="tab-view-daily" class="active" onclick="App.switchView('daily')">รายวัน</button>
             <button id="tab-view-monthly" onclick="App.switchView('monthly')">รายเดือน</button>
+            <button id="tab-view-planner" onclick="App.switchView('planner')">☑️ Planner</button>
             <button id="tab-view-alerts" onclick="App.switchView('alerts')">🔔 แจ้งเตือน</button>
           </div>
 
@@ -385,13 +383,13 @@
               </div>
             </div>
 
-            <!-- 3. Phase 2 Future Hook -->
-            <div class="future-hook">
+            <!-- 3. Live Phase 2 Planner Quick Bridge -->
+            <div class="card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
               <div>
-                <div style="font-size:12px; font-weight:800; color:var(--muted);">FUTURE MODULE (Phase 2) • To-Do &amp; Planner</div>
-                <div style="font-size:12.5px; color:var(--muted);">พื้นที่เพิ่มรายการงานและจัดตารางเวลาตามฤกษ์ดี + ยามมงคลของแผ่นน่ำเอี๊ยงวันนี้</div>
+                <div style="font-size:13.5px; font-weight:800;">☑️ แผนงานวันนี้ (Bento Planner &amp; Timeblock)</div>
+                <div id="daily-planner-summary" style="font-size:12.5px; color:var(--muted); margin-top:2px;">วางแผนงานและจัดตารางเวลาตามยามมงคลของวัน</div>
               </div>
-              <button class="btn" disabled style="opacity:0.6; cursor:not-allowed;">+ เพิ่มงานวันนี้ (Phase 2)</button>
+              <button class="btn btn-primary" onclick="App.switchView('planner')">เปิด Planner วันนี้ →</button>
             </div>
 
           </section>
@@ -497,6 +495,52 @@
             </button>
           </aside>
         </div>
+      </main>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 4: PHASE 2 — BENTO PLANNER & CUSTOM TEMPLATE STUDIO  -->
+      <!-- ========================================================= -->
+      <main id="view-planner" class="content-wrap hidden">
+        <!-- 3-Day Short Brief Context Strip (Yesterday | Selected Day | Tomorrow) -->
+        <section id="planner-3day-strip" class="three-day-strip" aria-label="สรุปย่อเมื่อวาน วันนี้ และพรุ่งนี้"></section>
+
+        <!-- Template Studio & Planner Action Bar -->
+        <div class="planner-toolbar">
+          <div class="planner-toolbar-left">
+            <label for="planner-template-select" style="font-size:12px; font-weight:800; color:var(--muted);">Template:</label>
+            <select id="planner-template-select" class="date-jump-input" onchange="PlannerUI.selectTemplate(this.value)"></select>
+            <button id="btn-edit-layout" class="btn" onclick="PlannerUI.toggleEditMode()">✏️ แก้ไข Layout</button>
+            <button class="btn btn-soft-red" onclick="PlannerUI.openSaveTemplateModal()">💾 บันทึก Template</button>
+          </div>
+          <div class="planner-toolbar-right">
+            <button class="btn" onclick="PlannerUI.openWeeklyReview()">📊 รีวิวรายสัปดาห์</button>
+            <button class="btn" onclick="PlannerUI.exportTimeblockICS()">📅 Export Timeblock (.ics)</button>
+          </div>
+        </div>
+
+        <!-- Edit Mode Studio Drawer (Widget Catalog + Template Actions) -->
+        <section id="planner-studio-drawer" class="studio-drawer hidden">
+          <div class="studio-drawer-head">
+            <div>
+              <strong style="font-size:14px;">🧩 Template Studio — คลังเครื่องมือ (Widgets) &amp; จัด Layout</strong>
+              <div style="font-size:12px; color:var(--muted);">คลิก "+ เพิ่ม" เพื่อวางลง Bento Grid • ลากหัวการ์ดเพื่อสลับตำแหน่ง หรือกดปุ่มปรับความกว้าง (1/3 • 1/2 • 2/3 • เต็มจอ)</div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <button class="btn" onclick="PlannerUI.exportTemplateJSON()">📤 Export JSON</button>
+              <label class="btn" style="cursor:pointer;">
+                📥 Import JSON
+                <input type="file" accept=".json,application/json" style="display:none;" onchange="PlannerUI.importTemplateJSON(this)" />
+              </label>
+              <button id="btn-delete-template" class="btn hidden" style="color:var(--error);" onclick="PlannerUI.deleteActiveTemplate()">🗑️ ลบ Template นี้</button>
+              <button class="btn" onclick="PlannerUI.resetActiveTemplate()">↺ คืนค่าเริ่มต้น</button>
+              <button class="btn btn-primary" onclick="PlannerUI.toggleEditMode()">✓ เสร็จสิ้น</button>
+            </div>
+          </div>
+          <div id="studio-widget-catalog" class="widget-catalog-grid"></div>
+        </section>
+
+        <!-- 12-Column Responsive Bento Grid -->
+        <section id="planner-bento-grid" class="bento-grid" aria-label="พื้นที่วาง Widget ของ Planner"></section>
       </main>
 
       <!-- ========================================================= -->
@@ -712,12 +756,66 @@
     </div>
   </div>
 
+  <!-- SAVE CUSTOM TEMPLATE MODAL -->
+  <div id="save-template-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-head">
+        <div>
+          <h3 style="margin:0; font-size:16px; font-weight:800;">💾 บันทึก Layout เป็น Template ใหม่</h3>
+          <p style="margin:3px 0 0; font-size:12px; color:var(--muted);">เก็บการจัดวาง Widget ปัจจุบันไว้สลับใช้งานได้ทุกเมื่อ (เช่น วันทำงาน / วันหยุด / วันชง)</p>
+        </div>
+        <button class="btn btn-icon" onclick="PlannerUI.closeSaveTemplateModal()" aria-label="ปิด">✕</button>
+      </div>
+      <div>
+        <label class="field-label" for="input-tpl-name">ชื่อ Template</label>
+        <input id="input-tpl-name" class="field-input" type="text" placeholder="เช่น วันทำงานโฟกัสหนัก / วันชงเน้นงานเบา" />
+      </div>
+      <div class="form-grid-2">
+        <div>
+          <label class="field-label" for="input-tpl-icon">ไอคอน</label>
+          <select id="input-tpl-icon" class="field-input">
+            <option value="⭐">⭐ ดาว</option>
+            <option value="💼">💼 งาน</option>
+            <option value="🔥">🔥 โฟกัสหนัก</option>
+            <option value="🌿">🌿 สมดุลชีวิต</option>
+            <option value="🧧">🧧 สายมูน่ำเอี๊ยง</option>
+            <option value="☕">☕ วันพักผ่อน</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="input-tpl-desc">คำอธิบายย่อ</label>
+          <input id="input-tpl-desc" class="field-input" type="text" placeholder="สั้น ๆ (ไม่บังคับ)" />
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; border-top:1px solid var(--border); padding-top:12px;">
+        <button class="btn" onclick="PlannerUI.closeSaveTemplateModal()">ยกเลิก</button>
+        <button class="btn btn-primary" onclick="PlannerUI.confirmSaveTemplate()">บันทึก Template</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WEEKLY REVIEW MODAL -->
+  <div id="weekly-review-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:680px;">
+      <div class="modal-head">
+        <div>
+          <h3 style="margin:0; font-size:16px; font-weight:800;">📊 รีวิวรายสัปดาห์ (Weekly Review)</h3>
+          <p id="weekly-review-range" style="margin:3px 0 0; font-size:12px; color:var(--muted);">ภาพรวมความสำเร็จของงาน นิสัย และพลังวันทั้ง 7 วัน</p>
+        </div>
+        <button class="btn btn-icon" onclick="PlannerUI.closeWeeklyReview()" aria-label="ปิด">✕</button>
+      </div>
+      <div id="weekly-review-body" style="display:flex; flex-direction:column; gap:14px;"></div>
+    </div>
+  </div>
+
   <!-- Modular Zero-Build Scripts (work on GitHub Pages, HTTP, and offline file://) -->
   <script src="js/astro-core.js"></script>
   <script src="js/bazi-engine.js"></script>
   <script src="js/nam-eiang-engine.js"></script>
   <script src="js/thaksa-and-79.js"></script>
   <script src="js/alerts-engine.js"></script>
+  <script src="js/planner-engine.js"></script>
+  <script src="js/planner-ui.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
