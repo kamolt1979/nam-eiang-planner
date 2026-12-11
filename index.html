@@ -9,6 +9,17 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('planora_theme_v1');
+        var theme = saved === 'dark' || saved === 'light'
+          ? saved
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (_) {}
+    })();
+  </script>
 </head>
 <body>
   <!-- ========================================================= -->
@@ -24,7 +35,10 @@
             <div class="brand-sub">Minimal Daily Planner &amp; Nam Eiang Almanac</div>
           </div>
         </div>
-        <span class="score-pill mid" style="font-size:11px;">Account &amp; Profile</span>
+        <button id="btn-auth-theme-toggle" type="button" class="theme-toggle-btn" onclick="App.toggleTheme()" title="สลับธีม Light / Dark">
+          <span class="theme-icon">🌙</span>
+          <span class="theme-label-text">Dark</span>
+        </button>
       </div>
 
       <div class="segmented" style="width:100%; display:grid; grid-template-columns:1fr 1fr; margin-bottom:14px;" role="tablist">
@@ -174,11 +188,14 @@
       <!-- Auto-Calculated User Profile Card -->
       <div class="profile-card">
         <div class="profile-card-head">
-          <span>My Profile</span>
-          <span class="profile-status">● Online</span>
+          <span>Logged in as</span>
+          <span class="profile-status" style="color:var(--success);">● Online</span>
         </div>
         <div id="sidebar-profile-summary" class="profile-lines"></div>
-        <button class="btn" onclick="App.switchView('profile')">⚙️ จัดการโปรไฟล์ &amp; วันเกิด</button>
+        <div class="sidebar-profile-actions">
+          <button class="btn" style="font-size:12px; padding:6px 8px;" onclick="App.switchView('profile')">⚙️ Manage Profile</button>
+          <button class="btn" style="font-size:12px; padding:6px 9px; color:var(--error);" onclick="DashboardUI.handleLogout()" title="ออกจากระบบ">🚪</button>
+        </div>
       </div>
     </aside>
 
@@ -227,8 +244,50 @@
             </div>
           </div>
 
-          <button class="btn mobile-only" onclick="App.switchView('profile')">👤 โปรไฟล์</button>
-          <button class="btn mobile-only" style="color:var(--error);" onclick="DashboardUI.handleLogout()" title="ออกจากระบบ">🚪</button>
+          <!-- Theme Toggle Button (Light / Dark) -->
+          <button id="btn-theme-toggle" type="button" class="theme-toggle-btn" onclick="App.toggleTheme()" title="สลับธีม Light / Dark">
+            <span class="theme-icon">🌙</span>
+            <span class="theme-label-text">Dark</span>
+          </button>
+
+          <!-- Logged-In User Account Pill & Dropdown Menu -->
+          <div id="user-menu-wrap" class="user-menu-wrap">
+            <button id="btn-user-menu-trigger" type="button" class="user-pill-btn" onclick="App.toggleUserMenu()" aria-haspopup="true" aria-expanded="false" title="บัญชีที่เข้าสู่ระบบ • จัดการโปรไฟล์ / ออกจากระบบ">
+              <span class="user-avatar-badge">
+                <span id="topbar-user-avatar" class="avatar-circle" style="width:28px; height:28px; font-size:14px; background:var(--accent);">🙂</span>
+                <span class="user-online-dot" title="กำลังเข้าสู่ระบบ"></span>
+              </span>
+              <span class="user-pill-meta">
+                <span id="topbar-user-name" class="user-pill-name">ผู้ใช้งาน</span>
+                <span id="topbar-user-handle" class="user-pill-handle">@demo</span>
+              </span>
+              <span style="font-size:11px; color:var(--muted);">▾</span>
+            </button>
+
+            <div id="user-menu-popover" class="user-menu-popover hidden" role="menu">
+              <div id="user-menu-header" class="user-menu-header"></div>
+              <div class="user-menu-list">
+                <button type="button" class="user-menu-item" role="menuitem" onclick="App.switchView('profile'); App.closeUserMenu();">
+                  <span>👤 จัดการโปรไฟล์ (Manage Profile)</span>
+                  <span style="font-size:11px; color:var(--muted);">→</span>
+                </button>
+                <button type="button" class="user-menu-item" role="menuitem" onclick="App.openProfileModal(); App.closeUserMenu();">
+                  <span>🧧 ตั้งค่าวันเดือนปีเกิดด่วน</span>
+                </button>
+                <button type="button" class="user-menu-item" role="menuitem" onclick="App.toggleTheme()">
+                  <span>🎨 สลับธีม (Light / Dark)</span>
+                  <span id="user-menu-theme-badge" class="badge-mvp">Light</span>
+                </button>
+                <button type="button" class="user-menu-item" role="menuitem" onclick="DashboardUI.exportAccountJSON(); App.closeUserMenu();">
+                  <span>📦 สำรองข้อมูลบัญชี (.json)</span>
+                </button>
+                <div class="user-menu-divider"></div>
+                <button type="button" class="user-menu-item danger" role="menuitem" onclick="App.closeUserMenu(); DashboardUI.handleLogout();">
+                  <span>🚪 ออกจากระบบ (Logout)</span>
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </header>
 
