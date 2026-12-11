@@ -402,6 +402,9 @@
     } catch (_) {
       // ignore
     }
+    if (NE.Cloud && NE.Cloud.isEnabled()) {
+      NE.Cloud.sync.schedulePushData(data);
+    }
   }
 
   function cloneTemplates(list) {
@@ -431,6 +434,9 @@
       localStorage.setItem(scopedKey(TPL_KEY), JSON.stringify(tplState));
     } catch (_) {
       // ignore
+    }
+    if (NE.Cloud && NE.Cloud.isEnabled()) {
+      NE.Cloud.sync.schedulePushTemplates(tplState);
     }
   }
 

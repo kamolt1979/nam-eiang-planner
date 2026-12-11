@@ -437,23 +437,41 @@
       }
     },
 
-    handleLogin(form) {
+    async handleLogin(form) {
       const username = form.elements.username.value;
       const password = form.elements.password.value;
-      const res = Auth.login(username, password);
       const errBox = document.getElementById('auth-error-box');
-      if (!res.ok) {
-        errBox.textContent = res.error;
-        errBox.classList.remove('hidden');
-        return;
+      const submitBtn = form.querySelector('button[type="submit"]');
+      const origText = submitBtn ? submitBtn.textContent : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'กำลังเชื่อมต่อ Supabase...';
       }
-      errBox.classList.add('hidden');
-      form.reset();
-      global.App.onAuthSessionChanged();
-      notify('👋 ยินดีต้อนรับกลับมา', `สวัสดีคุณ ${res.user.displayName}`, 'โหลดข้อมูล Dashboard, Planner และดวงส่วนตัวเรียบร้อย', 'tone-good');
+      try {
+        const res = await Auth.loginAsync(username, password);
+        if (!res.ok) {
+          errBox.textContent = res.error;
+          errBox.classList.remove('hidden');
+          return;
+        }
+        errBox.classList.add('hidden');
+        form.reset();
+        global.App.onAuthSessionChanged();
+        notify(
+          res.user.isCloud ? '☁️ เข้าสู่ระบบ Supabase แล้ว' : '👋 ยินดีต้อนรับกลับมา',
+          `สวัสดีคุณ ${res.user.displayName}`,
+          res.user.isCloud ? 'ซิงก์ข้อมูล Dashboard, Records และโปรไฟล์จาก PostgreSQL เรียบร้อย' : 'โหลดข้อมูลในเครื่องเรียบร้อย',
+          'tone-good'
+        );
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = origText;
+        }
+      }
     },
 
-    handleRegister(form) {
+    async handleRegister(form) {
       const username = form.elements.username.value;
       const password = form.elements.password.value;
       const confirmPw = form.elements.confirmPassword.value;
@@ -466,31 +484,63 @@
         return;
       }
 
-      const res = Auth.register({
-        username,
-        password,
-        displayName,
-        birth: {
-          birthDate: form.elements.birthDate.value || '1992-11-28',
-          birthTime: form.elements.birthTime.value || '09:30',
-          unknownTime: form.elements.unknownTime.checked,
-          placeKey: form.elements.placeKey.value || 'bkk'
-        }
-      });
+      const submitBtn = form.querySelector('button[type="submit"]');
+      const origText = submitBtn ? submitBtn.textContent : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'กำลังสร้างบัญชีบน Supabase...';
+      }
+      try {
+        const res = await Auth.registerAsync({
+          username,
+          password,
+          displayName,
+          birth: {
+            birthDate: form.elements.birthDate.value || '1992-11-28',
+            birthTime: form.elements.birthTime.value || '09:30',
+            unknownTime: form.elements.unknownTime.checked,
+            placeKey: form.elements.placeKey.value || 'bkk'
+          }
+        });
 
+        if (!res.ok) {
+          errBox.textContent = res.error;
+          errBox.classList.remove('hidden');
+          return;
+        }
+        errBox.classList.add('hidden');
+        form.reset();
+        global.App.onAuthSessionChanged();
+        notify(
+          '🎉 สร้างบัญชีบน Supabase สำเร็จ!',
+          `ยินดีต้อนรับคุณ ${res.user.displayName}`,
+          'บันทึกโปรไฟล์และสร้างข้อมูลเริ่มต้นบน PostgreSQL เรียบร้อยแล้ว',
+          'tone-good'
+        );
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = origText;
+        }
+      }
+    },
+
+    loginOfflineDemo() {
+      const errBox = document.getElementById('auth-error-box');
+      const res = Auth.loginLocalDemo();
       if (!res.ok) {
         errBox.textContent = res.error;
         errBox.classList.remove('hidden');
         return;
       }
       errBox.classList.add('hidden');
-      form.reset();
       global.App.onAuthSessionChanged();
-      notify('🎉 สร้างบัญชีสำเร็จ!', `ยินดีต้อนรับคุณ ${res.user.displayName}`, 'ระบบคำนวณดิถีปาจื่อ ราศี ลัคนา และเตรียม Workspace ส่วนตัวให้พร้อมแล้ว', 'tone-good');
+      notify('💾 เข้าใช้งานโหมด Demo (Local)', 'ข้อมูลโหมดนี้เก็บเฉพาะในเบราว์เซอร์นี้', 'สมัครบัญชีใหม่เพื่อซิงก์ข้อมูลข้ามเครื่องบน Supabase ได้ทันที', 'tone-blue');
     },
 
-    handleLogout() {
-      Auth.logout();
+    async handleLogout() {
+      if (global.App && global.App.closeUserMenu) global.App.closeUserMenu();
+      await Auth.logoutAsync();
       renderAuthGate();
       notify('🚪 ออกจากระบบแล้ว', 'สามารถเข้าสู่ระบบใหม่ได้ทุกเมื่อ', '', 'tone-blue');
     },
@@ -642,14 +692,14 @@
     },
 
     // Manage User Profile actions
-    pickProfileAvatar(av) {
-      Auth.updateProfile({ avatar: av });
+    async pickProfileAvatar(av) {
+      await Auth.updateProfileAsync({ avatar: av });
       global.App.onProfileUpdated();
       renderProfilePage();
     },
 
-    pickProfileColor(col) {
-      Auth.updateProfile({ avatarColor: col });
+    async pickProfileColor(col) {
+      await Auth.updateProfileAsync({ avatarColor: col });
       global.App.onProfileUpdated();
       renderProfilePage();
     },
@@ -670,8 +720,8 @@
         <div class="auto-preview-cell"><div style="color:var(--muted);">วันเกิด / ปีนักษัตร</div><strong>วัน${p.birthDay} • ปี${p.zodiac}</strong></div>`;
     },
 
-    saveProfilePage() {
-      const res = Auth.updateProfile({
+    async saveProfilePage() {
+      const res = await Auth.updateProfileAsync({
         displayName: document.getElementById('prof-display-name').value,
         email: document.getElementById('prof-email').value,
         bio: document.getElementById('prof-bio').value,
@@ -684,11 +734,18 @@
       });
       if (res.ok) {
         global.App.onProfileUpdated();
-        notify('✅ อัปเดตโปรไฟล์เรียบร้อย', res.user.displayName, 'คำนวณดิถี ราศี ลัคนา และอัปเดตดวงส่วนตัวใหม่ทั้งหมดแล้ว', 'tone-good');
+        notify(
+          res.user.isCloud ? '☁️ บันทึกโปรไฟล์ลง Supabase แล้ว' : '✅ อัปเดตโปรไฟล์เรียบร้อย',
+          res.user.displayName,
+          'คำนวณดิถี ราศี ลัคนา และอัปเดตดวงส่วนตัวใหม่ทั้งหมดแล้ว',
+          'tone-good'
+        );
+      } else {
+        notify('⚠️ บันทึกโปรไฟล์ไม่สำเร็จ', res.error || '', '', 'tone-blue');
       }
     },
 
-    handleChangePassword(form) {
+    async handleChangePassword(form) {
       const oldPw = form.elements.oldPassword.value;
       const newPw = form.elements.newPassword.value;
       const confirmPw = form.elements.confirmPassword.value;
@@ -696,13 +753,13 @@
         notify('⚠️ รหัสผ่านใหม่ไม่ตรงกัน', 'กรุณาตรวจสอบการยืนยันรหัสผ่าน', '', 'tone-blue');
         return;
       }
-      const res = Auth.changePassword(oldPw, newPw);
+      const res = await Auth.changePasswordAsync(oldPw, newPw);
       if (!res.ok) {
         notify('⚠️ เปลี่ยนรหัสผ่านไม่สำเร็จ', res.error, '', 'tone-blue');
         return;
       }
       form.reset();
-      notify('🔒 เปลี่ยนรหัสผ่านสำเร็จ', 'รหัสผ่านใหม่ถูกเข้ารหัส SHA-256 และบันทึกแล้ว', '', 'tone-good');
+      notify('🔒 เปลี่ยนรหัสผ่านสำเร็จ', 'อัปเดตรหัสผ่านใหม่เรียบร้อยแล้ว', '', 'tone-good');
     },
 
     exportAccountJSON() {
@@ -721,13 +778,18 @@
       const file = fileInput.files && fileInput.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         try {
           const parsed = JSON.parse(String(reader.result || ''));
           const res = Auth.importAccountBackup(parsed);
           if (!res.ok) throw new Error(res.error);
           global.App.onAuthSessionChanged();
-          notify('📥 กู้คืนข้อมูลบัญชีสำเร็จ', 'โหลดโปรไฟล์ งาน Records และ Templates เรียบร้อย', '', 'tone-good');
+          if (Auth.isCloudUser() && NE.Cloud) {
+            await NE.Cloud.sync.pushPlannerDataNow(P.loadData());
+            await NE.Cloud.sync.pushTemplatesNow(P.loadTemplateState());
+            await NE.Cloud.sync.pushAlertPrefsNow(NE.Alerts.loadPrefs());
+          }
+          notify('📥 กู้คืนข้อมูลบัญชีสำเร็จ', 'โหลดและซิงก์โปรไฟล์ งาน Records และ Templates เรียบร้อย', '', 'tone-good');
         } catch (err) {
           notify('⚠️ นำเข้าไฟล์ไม่สำเร็จ', err.message || 'ไฟล์ไม่ถูกต้อง', '', 'tone-blue');
         }
@@ -736,14 +798,14 @@
       reader.readAsText(file);
     },
 
-    handleDeleteAccount() {
+    async handleDeleteAccount() {
       const user = Auth.getCurrentUser();
       if (!user) return;
-      const ok = confirm(`ยืนยันลบบัญชี "@${user.username}" และข้อมูลทั้งหมดของบัญชีนี้ถาวรหรือไม่?`);
+      const ok = confirm(`ยืนยันลบข้อมูลบัญชี "@${user.username}" ทั้งหมดถาวรหรือไม่?`);
       if (!ok) return;
-      Auth.deleteCurrentAccount();
+      await Auth.deleteCurrentAccountAsync();
       renderAuthGate();
-      notify('🗑️ ลบบัญชีเรียบร้อย', `ลบบัญชี @${user.username} ออกจากเครื่องแล้ว`, '', 'tone-blue');
+      notify('🗑️ ลบข้อมูลบัญชีเรียบร้อย', `ลบข้อมูลของ @${user.username} และออกจากระบบแล้ว`, '', 'tone-blue');
     }
   };
 

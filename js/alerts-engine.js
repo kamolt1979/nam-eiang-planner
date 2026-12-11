@@ -111,6 +111,9 @@
     } catch (_) {
       // ignore
     }
+    if (NE.Cloud && NE.Cloud.isEnabled()) {
+      NE.Cloud.sync.schedulePushAlertPrefs(prefs);
+    }
   }
 
   function pad2(n) {

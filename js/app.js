@@ -1050,6 +1050,24 @@
       renderBellAndBanner();
     },
 
+    async manualCloudSync() {
+      const cur = NE.Auth && NE.Auth.getCurrentUser();
+      if (!cur || !cur.isCloud || !NE.Cloud || !NE.Cloud.isEnabled()) {
+        showToast('💾 โหมด Local Cache', 'บัญชีนี้เก็บข้อมูลในเบราว์เซอร์นี้เท่านั้น', 'ออกจากระบบแล้วสร้างบัญชี Supabase เพื่อซิงก์ข้ามเครื่องครับ', 'tone-blue');
+        return;
+      }
+      await NE.Cloud.sync.flushNow();
+      const res = await NE.Cloud.sync.pullAllForUser(cur.id);
+      if (res.ok) {
+        if (global.PlannerUI && global.PlannerUI.reloadUser) global.PlannerUI.reloadUser();
+        state.alertPrefs = NE.Alerts.loadPrefs();
+        renderAll();
+        showToast('☁️ ซิงก์กับ Supabase สำเร็จ', 'อัปเดตข้อมูลล่าสุดจาก PostgreSQL แล้ว', '', 'tone-good');
+      } else {
+        showToast('⚠️ ซิงก์ไม่สำเร็จ', res.error || 'ตรวจสอบการเชื่อมต่ออินเทอร์เน็ต', '', 'tone-blue');
+      }
+    },
+
     toggleTheme() {
       const next = getTheme() === 'dark' ? 'light' : 'dark';
       applyTheme(next, true);
@@ -1422,15 +1440,31 @@
     if (e.key === 'ArrowRight') App.stepDate(1);
   });
 
-  // Init
+  // Init (Async Supabase Session Restore + Cloud Hydration)
   applyTheme(getTheme(), false);
   populateProvinceSelect();
-  if (global.DashboardUI) {
-    global.DashboardUI.renderAuthGate();
+
+  async function bootApp() {
+    if (NE.Auth && NE.Auth.initSessionAsync) {
+      const user = await NE.Auth.initSessionAsync();
+      if (user && user.isCloud && NE.Cloud) {
+        await NE.Cloud.sync.pullAllForUser(user.id);
+      }
+    }
+    state.profile = C.computeUserProfile(loadBirthInput());
+    state.alertPrefs = NE.Alerts.loadPrefs();
+    if (global.PlannerUI && global.PlannerUI.reloadUser) {
+      global.PlannerUI.reloadUser();
+    }
+    if (global.DashboardUI) {
+      global.DashboardUI.renderAuthGate();
+    }
+    if (NE.Auth && NE.Auth.getCurrentUser()) {
+      App.switchView('dashboard', { skipHistory: true });
+      renderAll();
+    }
+    updateBackButton();
   }
-  if (NE.Auth && NE.Auth.getCurrentUser()) {
-    App.switchView('dashboard', { skipHistory: true });
-    renderAll();
-  }
-  updateBackButton();
+
+  bootApp();
 })(window);

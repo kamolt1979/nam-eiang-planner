@@ -165,11 +165,22 @@
     }
   }
 
+  let activeCloudUser = null;
+
   function getCurrentUser() {
+    if (activeCloudUser) return activeCloudUser;
     const id = getSessionUserId();
     if (!id) return null;
     const users = loadUsers();
     return users.find((u) => u.id === id) || null;
+  }
+
+  function isCloudEnabled() {
+    return Boolean(NE.Cloud && NE.Cloud.isEnabled());
+  }
+
+  function isCloudUser() {
+    return Boolean(activeCloudUser && activeCloudUser.isCloud);
   }
 
   function getUserStorageKey(suffix) {
@@ -246,6 +257,22 @@
   }
 
   function updateProfile(patch) {
+    if (activeCloudUser) {
+      const merged = {
+        ...activeCloudUser,
+        ...(patch.displayName !== undefined ? { displayName: String(patch.displayName).trim() || activeCloudUser.username } : {}),
+        ...(patch.email !== undefined ? { email: String(patch.email).trim() } : {}),
+        ...(patch.avatar !== undefined ? { avatar: patch.avatar } : {}),
+        ...(patch.avatarColor !== undefined ? { avatarColor: patch.avatarColor } : {}),
+        ...(patch.bio !== undefined ? { bio: String(patch.bio).trim() } : {}),
+        ...(patch.birth !== undefined ? { birth: { ...activeCloudUser.birth, ...patch.birth } } : {})
+      };
+      activeCloudUser = merged;
+      if (isCloudEnabled()) {
+        NE.Cloud.auth.updateProfile(activeCloudUser.id, patch);
+      }
+      return { ok: true, user: activeCloudUser };
+    }
     const cur = getCurrentUser();
     if (!cur) return { ok: false, error: 'ยังไม่ได้เข้าสู่ระบบ' };
     const users = loadUsers();
@@ -372,12 +399,103 @@
     }));
   }
 
+  /* ========================================================= */
+  /* SUPABASE CLOUD ASYNC WRAPPERS (WITH LOCAL FALLBACK)       */
+  /* ========================================================= */
+  async function initSessionAsync() {
+    if (isCloudEnabled()) {
+      const cloudUser = await NE.Cloud.auth.getSessionUser();
+      if (cloudUser) {
+        activeCloudUser = cloudUser;
+        return cloudUser;
+      }
+    }
+    activeCloudUser = null;
+    const localU = getCurrentUser();
+    if (localU && NE.Cloud) {
+      NE.Cloud.setSyncStatus('offline', 'โหมดบัญชีในเครื่อง (Local)');
+    }
+    return localU;
+  }
+
+  async function registerAsync(input) {
+    if (isCloudEnabled()) {
+      const res = await NE.Cloud.auth.signUp(input);
+      if (!res.ok) return res;
+      activeCloudUser = res.user;
+      setSessionUserId('');
+      await NE.Cloud.sync.pullAllForUser(res.user.id);
+      return res;
+    }
+    return register(input);
+  }
+
+  async function loginAsync(usernameRaw, passwordRaw) {
+    if (isCloudEnabled()) {
+      const res = await NE.Cloud.auth.signIn(usernameRaw, passwordRaw);
+      if (!res.ok) return res;
+      activeCloudUser = res.user;
+      setSessionUserId('');
+      await NE.Cloud.sync.pullAllForUser(res.user.id);
+      return res;
+    }
+    return login(usernameRaw, passwordRaw);
+  }
+
+  function loginLocalDemo() {
+    activeCloudUser = null;
+    const res = login('demo', '123456');
+    if (res.ok && NE.Cloud) {
+      NE.Cloud.setSyncStatus('offline', 'โหมดทดลอง Local (ไม่ซิงก์ Cloud)');
+    }
+    return res;
+  }
+
+  async function logoutAsync() {
+    if (activeCloudUser && isCloudEnabled()) {
+      await NE.Cloud.auth.signOut();
+    }
+    activeCloudUser = null;
+    logout();
+  }
+
+  async function updateProfileAsync(patch) {
+    if (activeCloudUser && isCloudEnabled()) {
+      const res = await NE.Cloud.auth.updateProfile(activeCloudUser.id, patch);
+      if (res.ok && res.user) {
+        activeCloudUser = res.user;
+      }
+      return res;
+    }
+    return updateProfile(patch);
+  }
+
+  async function changePasswordAsync(oldPassword, newPassword) {
+    if (activeCloudUser && isCloudEnabled()) {
+      return NE.Cloud.auth.changePassword(activeCloudUser.username, oldPassword, newPassword);
+    }
+    return changePassword(oldPassword, newPassword);
+  }
+
+  async function deleteCurrentAccountAsync() {
+    if (activeCloudUser && isCloudEnabled()) {
+      const uidToRemove = activeCloudUser.id;
+      const res = await NE.Cloud.auth.deleteUserCloudData(uidToRemove);
+      activeCloudUser = null;
+      logout();
+      return res;
+    }
+    return deleteCurrentAccount();
+  }
+
   NE.Auth = {
     AVATAR_CHOICES,
     COLOR_CHOICES,
     hashPassword,
     loadUsers,
     getCurrentUser,
+    isCloudEnabled,
+    isCloudUser,
     getUserStorageKey,
     register,
     login,
@@ -387,6 +505,14 @@
     deleteCurrentAccount,
     exportAccountBackup,
     importAccountBackup,
-    listRegisteredUsernames
+    listRegisteredUsernames,
+    initSessionAsync,
+    registerAsync,
+    loginAsync,
+    loginLocalDemo,
+    logoutAsync,
+    updateProfileAsync,
+    changePasswordAsync,
+    deleteCurrentAccountAsync
   };
 })(window);
