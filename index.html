@@ -165,6 +165,14 @@
             </button>
           </div>
 
+          <div class="nav-section-label">Creative Space</div>
+          <div class="nav-list">
+            <button id="nav-scrapbook" class="nav-btn" onclick="App.switchView('scrapbook')">
+              <span>🎨 Scrapbook (Ideas)</span>
+              <span id="sidebar-scrapbook-badge" class="badge-mvp tabular">0</span>
+            </button>
+          </div>
+
           <div class="nav-section-label">Add-on Features</div>
           <div class="nav-list">
             <button id="nav-nameiang" class="nav-btn" onclick="App.switchView('nameiang')">
@@ -233,6 +241,7 @@
             <button id="tab-view-dashboard" class="active" onclick="App.switchView('dashboard')">📊 Dashboard</button>
             <button id="tab-view-planner" onclick="App.switchView('planner')">✨ Planner</button>
             <button id="tab-view-records" onclick="App.switchView('records')">🗂️ Records</button>
+            <button id="tab-view-scrapbook" onclick="App.switchView('scrapbook')">🎨 Scrapbook</button>
             <button id="tab-view-nameiang" onclick="App.switchView('nameiang')">🧧 น่ำเอี๊ยง</button>
           </div>
 
@@ -393,6 +402,86 @@
           </div>
 
           <section id="records-crud-list" style="display:flex; flex-direction:column; gap:10px;"></section>
+        </div>
+      </main>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 4: SCRAPBOOK (DEDICATED IDEA VAULT — SEPARATE FROM TO-DO) -->
+      <!-- ========================================================= -->
+      <main id="view-scrapbook" class="content-wrap gn-dot-canvas hidden" style="flex:1; max-width:none;">
+        <div style="max-width:1320px; margin:0 auto; display:flex; flex-direction:column; gap:14px;">
+          <!-- Header & Board Mode Switcher -->
+          <section class="planner-period-bar" style="margin-bottom:0;">
+            <div>
+              <h2 style="margin:0; font-size:17px; font-weight:900;">🎨 Scrapbook — คลังเก็บไอเดีย &amp; แรงบันดาลใจ</h2>
+              <div style="font-size:12px; color:var(--muted); margin-top:2px;">แยกอิสระจาก To-Do List • ไม่มีกำหนดส่ง เก็บ Sticky Note, Moodboard, คำคม, ลิงก์ และส่งเข้า Planner ได้เมื่อพร้อม</div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+              <div class="segmented" role="tablist" aria-label="มุมมองกระดาน Scrapbook">
+                <button id="sb-mode-masonry" type="button" class="active" onclick="ScrapbookUI.setBoardMode('masonry')">🧱 Masonry Board</button>
+                <button id="sb-mode-pinboard" type="button" onclick="ScrapbookUI.setBoardMode('pinboard')">📌 Freeform Canvas</button>
+              </div>
+              <input type="search" class="field-input" style="width:195px;" placeholder="🔍 ค้นหาไอเดียหรือ #tag..." oninput="ScrapbookUI.setSearch(this.value)" />
+            </div>
+          </section>
+
+          <!-- Notebook Collections Shelf -->
+          <section style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+            <div id="sb-notebook-tabs" class="sb-notebook-tabs"></div>
+            <div style="display:flex; gap:6px;">
+              <button id="sb-btn-del-notebook" type="button" class="btn hidden" style="color:var(--error); font-size:12px;" onclick="ScrapbookUI.deleteActiveNotebook()">🗑️ ลบสมุดนี้</button>
+              <button type="button" class="btn" style="border-radius:999px;" onclick="ScrapbookUI.createNotebook()">＋ สร้างสมุดเล่มใหม่</button>
+            </div>
+          </section>
+
+          <!-- Quick Idea Capture Composer -->
+          <section class="sb-capture-box" aria-label="จดไอเดียใหม่เข้า Scrapbook">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+              <div id="sb-capture-types" style="display:flex; flex-wrap:wrap; gap:5px;"></div>
+              <select id="sb-cap-notebook" class="field-input" style="width:auto; font-size:12px; padding:5px 10px;"></select>
+            </div>
+
+            <input id="sb-cap-title" class="sb-capture-input sb-capture-title" type="text" placeholder="หัวข้อไอเดีย... (เช่น ไอเดียฟีเจอร์ใหม่ / คาเฟ่น่าไป / ประโยคโดนใจ)" />
+            <textarea id="sb-cap-body" class="sb-capture-input sb-capture-body" rows="2" placeholder="โยนความคิดอิสระ คำคม หรือแรงบันดาลใจที่นี่ได้เลย (ไม่ปนกับ To-Do List)..."></textarea>
+
+            <!-- Contextual Row: Link URL -->
+            <div id="sb-cap-link-row" class="hidden">
+              <input id="sb-cap-url" class="field-input" type="url" placeholder="🔗 วางลิงก์ URL (เช่น https://dribbble.com/...)" style="font-size:12.5px;" />
+            </div>
+
+            <!-- Contextual Row: Moodboard Image Upload or URL -->
+            <div id="sb-cap-mood-row" class="hidden" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+              <label class="btn" style="cursor:pointer; font-size:12px;">
+                📷 แนบรูปจากเครื่อง
+                <input type="file" accept="image/*" style="display:none;" onchange="ScrapbookUI.onCaptureImageFile(this)" />
+              </label>
+              <input id="sb-cap-img-url" class="field-input" type="url" placeholder="หรือวาง Image URL (ไม่บังคับ — ถ้าว่างจะใช้การ์ดไล่สี + พาเลต)" style="flex:1; min-width:200px; font-size:12px;" />
+              <div id="sb-cap-img-preview" style="display:flex; align-items:center; gap:6px;"></div>
+            </div>
+
+            <div class="sb-capture-foot">
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+                <div id="sb-cap-swatches" class="sb-swatch-picker" title="เลือกสีกระดาษ"></div>
+                <input id="sb-cap-tags" class="field-input" style="width:185px; font-size:12px; padding:5px 9px;" type="text" placeholder="#tags คั่นด้วยเว้นวรรค" />
+              </div>
+              <button type="button" class="btn btn-scrap" style="border-radius:999px; padding:8px 16px;" onclick="ScrapbookUI.addIdea()">✨ เก็บเข้า Scrapbook</button>
+            </div>
+          </section>
+
+          <!-- Tag Filters & Counter -->
+          <section style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+            <div id="sb-tag-filters" class="filter-chips"></div>
+            <span id="sb-count-label" style="font-size:12px; color:var(--muted); font-weight:700;"></span>
+          </section>
+
+          <!-- View A: Masonry Board -->
+          <section id="sb-view-masonry" class="sb-masonry-grid" aria-label="กระดานไอเดียแบบ Masonry"></section>
+
+          <!-- View B: Freeform Draggable Pinboard Canvas -->
+          <section id="sb-view-pinboard" class="sb-pinboard-canvas hidden" aria-label="กระดาน Freeform Canvas">
+            <div class="sb-pinboard-hint">📌 Freeform Canvas — ลากการ์ดจัดวางตำแหน่งอิสระ (บันทึกตำแหน่งลง Supabase อัตโนมัติ)</div>
+            <div id="sb-pinboard-items"></div>
+          </section>
         </div>
       </main>
 
@@ -1384,6 +1473,72 @@
     </div>
   </div>
 
+  <!-- SCRAPBOOK EDIT IDEA MODAL -->
+  <div id="scrapbook-edit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:540px;">
+      <div class="modal-head">
+        <div>
+          <h3 style="margin:0; font-size:16px; font-weight:800;">✏️ แก้ไขการ์ดไอเดีย (Scrapbook)</h3>
+          <p style="margin:3px 0 0; font-size:12px; color:var(--muted);">ปรับข้อความ เปลี่ยนสมุด เปลี่ยนสีกระดาษ หรือแก้ไขแท็ก</p>
+        </div>
+        <button class="btn btn-icon" onclick="ScrapbookUI.closeEditModal()" aria-label="ปิด">✕</button>
+      </div>
+      <div>
+        <label class="field-label" for="sb-edit-title">หัวข้อไอเดีย</label>
+        <input id="sb-edit-title" class="field-input" type="text" />
+      </div>
+      <div>
+        <label class="field-label" for="sb-edit-body">รายละเอียด / คำคม / Brainstorm</label>
+        <textarea id="sb-edit-body" class="field-input" rows="4"></textarea>
+      </div>
+      <div class="form-grid-3">
+        <div>
+          <label class="field-label" for="sb-edit-notebook">สมุด</label>
+          <select id="sb-edit-notebook" class="field-input"></select>
+        </div>
+        <div>
+          <label class="field-label" for="sb-edit-type">ประเภทการ์ด</label>
+          <select id="sb-edit-type" class="field-input">
+            <option value="note">🗒️ Sticky Note</option>
+            <option value="mood">🖼️ Moodboard</option>
+            <option value="quote">💬 Quote</option>
+            <option value="link">🔗 Link Clip</option>
+            <option value="spark">🧠 Brainstorm</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="sb-edit-paper">สีกระดาษ</label>
+          <select id="sb-edit-paper" class="field-input">
+            <option value="white">ขาว</option>
+            <option value="butter">เหลืองครีม</option>
+            <option value="blush">ชมพูอ่อน</option>
+            <option value="mint">เขียวมิ้นต์</option>
+            <option value="sky">ฟ้าอ่อน</option>
+            <option value="lavender">ม่วงลาเวนเดอร์</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div>
+          <label class="field-label" for="sb-edit-tags">แท็ก (#tags)</label>
+          <input id="sb-edit-tags" class="field-input" type="text" placeholder="#Idea #UI" />
+        </div>
+        <div>
+          <label class="field-label" for="sb-edit-url">ลิงก์ URL (สำหรับ Link Clip)</label>
+          <input id="sb-edit-url" class="field-input" type="url" placeholder="https://..." />
+        </div>
+      </div>
+      <div>
+        <label class="field-label" for="sb-edit-img-url">ลิงก์รูปภาพ (สำหรับ Moodboard)</label>
+        <input id="sb-edit-img-url" class="field-input" type="url" placeholder="https://.../image.jpg" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; border-top:1px solid var(--border); padding-top:12px;">
+        <button class="btn" onclick="ScrapbookUI.closeEditModal()">ยกเลิก</button>
+        <button class="btn btn-scrap" onclick="ScrapbookUI.saveEditModal()">💾 บันทึกการแก้ไข</button>
+      </div>
+    </div>
+  </div>
+
   <!-- WEEKLY REVIEW MODAL -->
   <div id="weekly-review-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card" style="max-width:680px;">
@@ -1409,6 +1564,7 @@
   <script src="js/alerts-engine.js"></script>
   <script src="js/planner-engine.js"></script>
   <script src="js/planner-ui.js"></script>
+  <script src="js/scrapbook-ui.js"></script>
   <script src="js/dashboard-records-ui.js"></script>
   <script src="js/app.js"></script>
 </body>
