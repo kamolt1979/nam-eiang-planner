@@ -468,7 +468,7 @@
         client.from('planner_tasks').select('*').eq('user_id', userId).order('date_iso', { ascending: false }),
         client.from('planner_workspace_state').select('*').eq('user_id', userId).maybeSingle(),
         client.from('scrapbook_notebooks').select('*').eq('user_id', userId).order('created_at', { ascending: true }),
-        client.from('scrapbook_items').select('*').eq('user_id', userId).order('pinned', { ascending: false }).order('created_at', { ascending: false })
+        client.from('scrapbook_items').select('*').eq('user_id', userId).order('pinned', { ascending: false }).order('sort_order', { ascending: true }).order('created_at', { ascending: false })
       ]);
 
       if (recRes.error) throw recRes.error;
@@ -748,7 +748,7 @@
       if (validItems.length) {
         ops.push(
           client.from('scrapbook_items').upsert(
-            validItems.map((it) => ({
+            validItems.map((it, idx) => ({
               user_id: userId,
               id: String(it.id),
               notebook_id: String(it.notebookId || 'nb_proj'),
@@ -765,6 +765,7 @@
               pos_x: Math.round(Number(it.x) || 40),
               pos_y: Math.round(Number(it.y) || 70),
               rotation: Number((Number(it.rot) || 0).toFixed(1)),
+              sort_order: idx,
               created_date: String(it.date || '')
             })),
             { onConflict: 'user_id,id' }

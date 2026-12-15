@@ -187,6 +187,7 @@
   let capturePaper = 'butter';
   let captureImageData = '';
   let editingItemId = '';
+  let dragScrapId = null;
 
   function esc(str) {
     return String(str || '')
@@ -378,9 +379,32 @@
       ? `style="left:${Math.round(item.x || 40)}px; top:${Math.round(item.y || 70)}px; transform:rotate(${Number(item.rot || 0)}deg);"`
       : '';
 
+    const dragAttrs = isPinboard
+      ? ''
+      : `draggable="true" ondragstart="ScrapbookUI.onCardDragStart(event, '${esc(item.id)}')" ondragover="ScrapbookUI.onCardDragOver(event)" ondragleave="ScrapbookUI.onCardDragLeave(event)" ondrop="ScrapbookUI.onCardDrop(event, '${esc(item.id)}')" ondragend="ScrapbookUI.onCardDragEnd(event)"`;
+
+    const moveBar = isPinboard
+      ? `<div class="sb-move-bar">
+           <span class="sb-drag-handle" title="กดค้างแล้วลากย้ายการ์ดอิสระ">⋮⋮ ลากย้ายอิสระ</span>
+           <div class="sb-nudge-group" title="กดลูกศรเพื่อขยับตำแหน่งการ์ดทีละนิด">
+             <button type="button" class="sb-nudge-btn" onclick="ScrapbookUI.nudgePinPosition('${esc(item.id)}', -32, 0)" title="ขยับซ้าย">←</button>
+             <button type="button" class="sb-nudge-btn" onclick="ScrapbookUI.nudgePinPosition('${esc(item.id)}', 0, -32)" title="ขยับขึ้น">↑</button>
+             <button type="button" class="sb-nudge-btn" onclick="ScrapbookUI.nudgePinPosition('${esc(item.id)}', 0, 32)" title="ขยับลง">↓</button>
+             <button type="button" class="sb-nudge-btn" onclick="ScrapbookUI.nudgePinPosition('${esc(item.id)}', 32, 0)" title="ขยับขวา">→</button>
+           </div>
+         </div>`
+      : `<div class="sb-move-bar">
+           <span class="sb-drag-handle" title="ลากการ์ดนี้ไปวางบนการ์ดอื่นเพื่อสลับลำดับ">⋮⋮ ลากสลับตำแหน่ง</span>
+           <div class="sb-nudge-group">
+             <button type="button" class="sb-nudge-btn" onclick="ScrapbookUI.moveItemOrder('${esc(item.id)}', -1)" title="ย้ายไปก่อนหน้า">←</button>
+             <button type="button" class="sb-nudge-btn" onclick="ScrapbookUI.moveItemOrder('${esc(item.id)}', 1)" title="ย้ายไปถัดไป">→</button>
+           </div>
+         </div>`;
+
     return `
-      <article class="sb-card paper-${esc(item.paper || 'white')} ${isPinboard ? 'sb-pin-item' : ''}" data-sb-id="${esc(item.id)}" ${styleAttr}>
+      <article class="sb-card paper-${esc(item.paper || 'white')} ${isPinboard ? 'sb-pin-item' : ''}" data-sb-id="${esc(item.id)}" ${styleAttr} ${dragAttrs}>
         ${isPinboard ? '<div class="sb-pushpin"></div>' : `<div class="sb-washi-tape" style="background:${paperObj.tape};"></div>`}
+        ${moveBar}
         <div class="sb-card-head">
           <span class="sb-type-badge">${typeObj.icon} ${typeObj.label}</span>
           <div style="display:flex; align-items:center; gap:3px;">
@@ -458,6 +482,29 @@
     const cntEl = document.getElementById('sb-count-label');
     if (cntEl) cntEl.textContent = `แสดง ${filtered.length} จาก ${sbData.items.length} ไอเดีย`;
 
+    // Render crystal-clear How-To-Move guide for active view mode
+    const guideEl = document.getElementById('sb-move-guide');
+    if (guideEl) {
+      if (boardMode === 'masonry') {
+        guideEl.innerHTML = `
+          <div>
+            <strong>✋ วิธีเคลื่อนย้าย / สลับลำดับการ์ด:</strong>
+            ลากที่แถบ <strong>"⋮⋮ ลากสลับตำแหน่ง"</strong> ไปวางบนการ์ดอื่น หรือกดปุ่ม <strong>← / →</strong> บนการ์ดเพื่อขยับทีละช่อง
+          </div>
+          <button type="button" class="btn" style="font-size:12px; padding:5px 10px;" onclick="ScrapbookUI.setBoardMode('pinboard')">📌 อยากลากวางอิสระทั่วหน้า? เปิด Freeform Canvas →</button>`;
+      } else {
+        guideEl.innerHTML = `
+          <div>
+            <strong>✋ วิธีขยับการ์ดบนกระดานอิสระ:</strong>
+            กดค้างที่ตัวการ์ดแล้ว <strong>ลากไปวางตำแหน่งใดก็ได้</strong> หรือกดปุ่มลูกศร <strong>← ↑ ↓ →</strong> บนการ์ดเพื่อเลื่อนทีละนิด (บันทึกพิกัดอัตโนมัติ)
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn" style="font-size:12px; padding:5px 10px;" onclick="ScrapbookUI.autoTidyCanvas()">📐 จัดเรียงอัตโนมัติ</button>
+            <button type="button" class="btn" style="font-size:12px; padding:5px 10px;" onclick="ScrapbookUI.setBoardMode('masonry')">🧱 กลับ Masonry Board</button>
+          </div>`;
+      }
+    }
+
     const masonryEl = document.getElementById('sb-view-masonry');
     const pinWrap = document.getElementById('sb-view-pinboard');
     const pinItemsEl = document.getElementById('sb-pinboard-items');
@@ -506,6 +553,102 @@
       if (mode !== 'masonry' && mode !== 'pinboard') return;
       boardMode = mode;
       render();
+    },
+
+    // Masonry Board Drag-and-Drop & Button Reordering
+    onCardDragStart(e, id) {
+      if (e.target && (e.target.closest('button') || e.target.closest('a'))) {
+        e.preventDefault();
+        return;
+      }
+      dragScrapId = id;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', id);
+      if (e.currentTarget) e.currentTarget.classList.add('sb-dragging');
+    },
+
+    onCardDragOver(e) {
+      e.preventDefault();
+      if (e.currentTarget) e.currentTarget.classList.add('sb-drag-over');
+    },
+
+    onCardDragLeave(e) {
+      if (e.currentTarget) e.currentTarget.classList.remove('sb-drag-over');
+    },
+
+    onCardDragEnd(e) {
+      dragScrapId = null;
+      document.querySelectorAll('.sb-card').forEach((c) => {
+        c.classList.remove('sb-dragging', 'sb-drag-over');
+      });
+    },
+
+    onCardDrop(e, targetId) {
+      e.preventDefault();
+      if (e.currentTarget) e.currentTarget.classList.remove('sb-drag-over');
+      const sourceId = dragScrapId || (e.dataTransfer && e.dataTransfer.getData('text/plain'));
+      dragScrapId = null;
+      if (!sourceId || sourceId === targetId) return;
+
+      const fromIdx = sbData.items.findIndex((x) => x.id === sourceId);
+      const toIdx = sbData.items.findIndex((x) => x.id === targetId);
+      if (fromIdx < 0 || toIdx < 0) return;
+
+      const [moved] = sbData.items.splice(fromIdx, 1);
+      // Match target's pinned state so the card lands exactly where dropped
+      const targetItem = sbData.items[toIdx < fromIdx ? toIdx : toIdx - 1];
+      if (targetItem) moved.pinned = targetItem.pinned;
+      sbData.items.splice(toIdx, 0, moved);
+
+      saveData(sbData);
+      render();
+      notify('✋ ย้ายตำแหน่งการ์ดแล้ว', moved.title, 'บันทึกลำดับใหม่ลง Supabase เรียบร้อย', 'tone-good');
+    },
+
+    moveItemOrder(id, delta) {
+      // Reorder within the currently sorted display sequence
+      const sorted = [...sbData.items].sort((a, b) => Number(b.pinned) - Number(a.pinned));
+      const idx = sorted.findIndex((x) => x.id === id);
+      if (idx < 0) return;
+      const targetIdx = idx + delta;
+      if (targetIdx < 0 || targetIdx >= sorted.length) return;
+
+      const [moved] = sorted.splice(idx, 1);
+      const neighbor = sorted[delta < 0 ? targetIdx : targetIdx - 1];
+      if (neighbor) moved.pinned = neighbor.pinned;
+      sorted.splice(targetIdx, 0, moved);
+
+      sbData.items = sorted;
+      saveData(sbData);
+      render();
+    },
+
+    // Freeform Canvas Fine Nudge & Auto-Tidy Grid
+    nudgePinPosition(id, dx, dy) {
+      const it = sbData.items.find((x) => x.id === id);
+      if (!it) return;
+      it.x = Math.max(8, Math.round((Number(it.x) || 40) + dx));
+      it.y = Math.max(48, Math.round((Number(it.y) || 70) + dy));
+      saveData(sbData);
+      render();
+    },
+
+    autoTidyCanvas() {
+      const cols = 3;
+      const colW = 284;
+      const rowH = 290;
+      const sorted = [...sbData.items].sort((a, b) => Number(b.pinned) - Number(a.pinned));
+      sorted.forEach((it, i) => {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        it.x = 24 + col * colW;
+        it.y = 62 + row * rowH;
+        it.rot = 0;
+      });
+      sbData.items = sorted;
+      saveData(sbData);
+      render();
+      notify('📐 จัดเรียงกระดานอัตโนมัติแล้ว', 'จัดตำแหน่งการ์ดทั้งหมดให้เป็นระเบียบเรียบร้อย', '', 'tone-good');
     },
 
     setCaptureType(t) {
