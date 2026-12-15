@@ -35,12 +35,16 @@
 
   let knownTaskIds = new Set();
   let knownRecordDates = new Set();
+  let knownNotebookIds = new Set();
+  let knownScrapItemIds = new Set();
   let pushTimerData = null;
   let pushTimerTpl = null;
   let pushTimerAlerts = null;
+  let pushTimerScrapbook = null;
   let pendingDataSnapshot = null;
   let pendingTplSnapshot = null;
   let pendingAlertsSnapshot = null;
+  let pendingScrapbookSnapshot = null;
   let suppressPush = false;
 
   function setSyncStatus(status, detail) {
@@ -272,6 +276,8 @@
     await flushNow();
     knownTaskIds = new Set();
     knownRecordDates = new Set();
+    knownNotebookIds = new Set();
+    knownScrapItemIds = new Set();
     if (!client) return;
     try {
       await client.auth.signOut();
@@ -348,11 +354,15 @@
         client.from('planner_tasks').delete().eq('user_id', userId),
         client.from('daily_records').delete().eq('user_id', userId),
         client.from('planner_workspace_state').delete().eq('user_id', userId),
+        client.from('scrapbook_items').delete().eq('user_id', userId),
+        client.from('scrapbook_notebooks').delete().eq('user_id', userId),
         client.from('profiles').delete().eq('id', userId)
       ]);
       await client.auth.signOut();
       knownTaskIds = new Set();
       knownRecordDates = new Set();
+      knownNotebookIds = new Set();
+      knownScrapItemIds = new Set();
       return { ok: true };
     } catch (err) {
       return { ok: false, error: err.message };
@@ -453,19 +463,25 @@
     if (!client || !userId) return { ok: false };
     try {
       setSyncStatus('syncing', 'กำลังโหลดข้อมูลจาก Supabase...');
-      const [recRes, taskRes, wsRes] = await Promise.all([
+      const [recRes, taskRes, wsRes, nbRes, sbRes] = await Promise.all([
         client.from('daily_records').select('*').eq('user_id', userId).order('date_iso', { ascending: false }),
         client.from('planner_tasks').select('*').eq('user_id', userId).order('date_iso', { ascending: false }),
-        client.from('planner_workspace_state').select('*').eq('user_id', userId).maybeSingle()
+        client.from('planner_workspace_state').select('*').eq('user_id', userId).maybeSingle(),
+        client.from('scrapbook_notebooks').select('*').eq('user_id', userId).order('created_at', { ascending: true }),
+        client.from('scrapbook_items').select('*').eq('user_id', userId).order('pinned', { ascending: false }).order('created_at', { ascending: false })
       ]);
 
       if (recRes.error) throw recRes.error;
       if (taskRes.error) throw taskRes.error;
       if (wsRes.error) throw wsRes.error;
+      if (nbRes.error) throw nbRes.error;
+      if (sbRes.error) throw sbRes.error;
 
       const records = recRes.data || [];
       const tasks = taskRes.data || [];
       const ws = wsRes.data || null;
+      const sbNotebooks = nbRes.data || [];
+      const sbItems = sbRes.data || [];
 
       const hasCloudData = records.length > 0 || tasks.length > 0 || Boolean(ws);
 
@@ -477,6 +493,9 @@
         await pushPlannerDataNow(seedData, userId);
         await pushTemplatesNow(seedTpl, userId);
         await pushAlertPrefsNow(seedAlerts, userId);
+        if (NE.Scrapbook && NE.Scrapbook.loadData) {
+          await pushScrapbookNow(NE.Scrapbook.loadData(), userId);
+        }
         setSyncStatus('synced', 'สร้างข้อมูลเริ่มต้นบน PostgreSQL แล้ว');
         return { ok: true, seeded: true };
       }
@@ -519,12 +538,49 @@
         if (ws && ws.alert_prefs && Object.keys(ws.alert_prefs).length) {
           NE.Alerts.savePrefs(ws.alert_prefs);
         }
+
+        // Hydrate Scrapbook (or seed initial Scrapbook if user existed before migration 002)
+        if (NE.Scrapbook && NE.Scrapbook.saveData) {
+          if (sbNotebooks.length > 0 || sbItems.length > 0) {
+            knownNotebookIds = new Set(sbNotebooks.map((n) => String(n.id)));
+            knownScrapItemIds = new Set(sbItems.map((it) => String(it.id)));
+            NE.Scrapbook.saveData({
+              notebooks: sbNotebooks.map((n) => ({
+                id: n.id,
+                name: n.name,
+                color: n.color || '#7c3aed'
+              })),
+              items: sbItems.map((it) => ({
+                id: it.id,
+                notebookId: it.notebook_id,
+                type: it.card_type || 'note',
+                paper: it.paper || 'butter',
+                pinned: Boolean(it.pinned),
+                title: it.title || '',
+                body: it.body || '',
+                url: it.url || '',
+                imageData: it.image_data || '',
+                gradient: it.gradient || '',
+                palette: Array.isArray(it.palette) ? it.palette : [],
+                tags: Array.isArray(it.tags) ? it.tags : [],
+                x: Number.isFinite(Number(it.pos_x)) ? Number(it.pos_x) : 40,
+                y: Number.isFinite(Number(it.pos_y)) ? Number(it.pos_y) : 70,
+                rot: Number.isFinite(Number(it.rotation)) ? Number(it.rotation) : 0,
+                date: it.created_date || ''
+              }))
+            });
+          }
+        }
       } finally {
         suppressPush = false;
       }
 
-      setSyncStatus('synced', `โหลด ${records.length} records, ${tasks.length} tasks จาก PostgreSQL`);
-      return { ok: true, recordsCount: records.length, tasksCount: tasks.length };
+      if (NE.Scrapbook && NE.Scrapbook.loadData && sbNotebooks.length === 0 && sbItems.length === 0) {
+        await pushScrapbookNow(NE.Scrapbook.loadData(), userId);
+      }
+
+      setSyncStatus('synced', `โหลด ${records.length} records, ${tasks.length} tasks, ${sbItems.length} ideas`);
+      return { ok: true, recordsCount: records.length, tasksCount: tasks.length, ideasCount: sbItems.length };
     } catch (err) {
       setSyncStatus('error', err.message);
       return { ok: false, error: err.message };
@@ -660,10 +716,94 @@
     }, 420);
   }
 
+  async function pushScrapbookNow(sbData, explicitUserId) {
+    const userId = explicitUserId || (await getActiveCloudUserId());
+    if (!client || !userId || !sbData) return;
+    try {
+      setSyncStatus('syncing', 'กำลังบันทึก Scrapbook ลง PostgreSQL...');
+      const ops = [];
+
+      const validNotebooks = (sbData.notebooks || []).filter((n) => n && n.id && n.id !== 'all');
+      const curNbSet = new Set(validNotebooks.map((n) => String(n.id)));
+      if (validNotebooks.length) {
+        ops.push(
+          client.from('scrapbook_notebooks').upsert(
+            validNotebooks.map((n) => ({
+              user_id: userId,
+              id: String(n.id),
+              name: String(n.name || 'Untitled'),
+              color: String(n.color || '#7c3aed')
+            })),
+            { onConflict: 'user_id,id' }
+          )
+        );
+      }
+      const removedNbs = Array.from(knownNotebookIds).filter((id) => !curNbSet.has(id));
+      if (removedNbs.length) {
+        ops.push(client.from('scrapbook_notebooks').delete().eq('user_id', userId).in('id', removedNbs));
+      }
+
+      const validItems = (sbData.items || []).filter((it) => it && it.id);
+      const curItemSet = new Set(validItems.map((it) => String(it.id)));
+      if (validItems.length) {
+        ops.push(
+          client.from('scrapbook_items').upsert(
+            validItems.map((it) => ({
+              user_id: userId,
+              id: String(it.id),
+              notebook_id: String(it.notebookId || 'nb_proj'),
+              card_type: ['note', 'mood', 'quote', 'link', 'spark'].includes(it.type) ? it.type : 'note',
+              paper: ['white', 'butter', 'blush', 'mint', 'sky', 'lavender'].includes(it.paper) ? it.paper : 'butter',
+              pinned: Boolean(it.pinned),
+              title: String(it.title || ''),
+              body: String(it.body || ''),
+              url: String(it.url || ''),
+              image_data: String(it.imageData || ''),
+              gradient: String(it.gradient || ''),
+              palette: Array.isArray(it.palette) ? it.palette : [],
+              tags: Array.isArray(it.tags) ? it.tags : [],
+              pos_x: Math.round(Number(it.x) || 40),
+              pos_y: Math.round(Number(it.y) || 70),
+              rotation: Number((Number(it.rot) || 0).toFixed(1)),
+              created_date: String(it.date || '')
+            })),
+            { onConflict: 'user_id,id' }
+          )
+        );
+      }
+      const removedItems = Array.from(knownScrapItemIds).filter((id) => !curItemSet.has(id));
+      if (removedItems.length) {
+        ops.push(client.from('scrapbook_items').delete().eq('user_id', userId).in('id', removedItems));
+      }
+
+      const results = await Promise.all(ops);
+      const firstErr = results.find((r) => r && r.error);
+      if (firstErr) throw firstErr.error;
+
+      knownNotebookIds = curNbSet;
+      knownScrapItemIds = curItemSet;
+      setSyncStatus('synced', 'บันทึก Scrapbook ลง PostgreSQL เรียบร้อย');
+    } catch (err) {
+      setSyncStatus('error', err.message);
+    }
+  }
+
+  function schedulePushScrapbook(sbData) {
+    if (suppressPush || !client) return;
+    pendingScrapbookSnapshot = JSON.parse(JSON.stringify(sbData));
+    clearTimeout(pushTimerScrapbook);
+    pushTimerScrapbook = setTimeout(() => {
+      const snap = pendingScrapbookSnapshot;
+      pendingScrapbookSnapshot = null;
+      pushScrapbookNow(snap);
+    }, 420);
+  }
+
   async function flushNow() {
     clearTimeout(pushTimerData);
     clearTimeout(pushTimerTpl);
     clearTimeout(pushTimerAlerts);
+    clearTimeout(pushTimerScrapbook);
     const jobs = [];
     if (pendingDataSnapshot) {
       const s = pendingDataSnapshot;
@@ -679,6 +819,11 @@
       const s = pendingAlertsSnapshot;
       pendingAlertsSnapshot = null;
       jobs.push(pushAlertPrefsNow(s));
+    }
+    if (pendingScrapbookSnapshot) {
+      const s = pendingScrapbookSnapshot;
+      pendingScrapbookSnapshot = null;
+      jobs.push(pushScrapbookNow(s));
     }
     if (jobs.length) await Promise.all(jobs);
   }
@@ -702,9 +847,11 @@
       schedulePushData,
       schedulePushTemplates,
       schedulePushAlertPrefs,
+      schedulePushScrapbook,
       pushPlannerDataNow,
       pushTemplatesNow,
       pushAlertPrefsNow,
+      pushScrapbookNow,
       flushNow
     }
   };

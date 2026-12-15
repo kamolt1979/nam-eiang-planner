@@ -126,6 +126,7 @@
       return 'Planner (Day)';
     }
     if (entry.view === 'records') return 'Records';
+    if (entry.view === 'scrapbook') return 'Scrapbook';
     if (entry.view === 'profile') return 'โปรไฟล์';
     if (entry.view === 'nameiang') {
       return entry.neSubView === 'monthly' ? 'น่ำเอี๊ยง (เดือน)' : 'น่ำเอี๊ยง (วัน)';
@@ -876,6 +877,11 @@
     if (state.view === 'records' && global.DashboardUI) {
       global.DashboardUI.renderRecordsView();
     }
+    if (state.view === 'scrapbook' && global.ScrapbookUI) {
+      global.ScrapbookUI.render();
+    } else if (global.ScrapbookUI) {
+      global.ScrapbookUI.syncBadges();
+    }
     if (state.view === 'profile' && global.DashboardUI) {
       global.DashboardUI.renderProfilePage();
     }
@@ -920,6 +926,9 @@
       state.alertPrefs = NE.Alerts.loadPrefs();
       if (global.PlannerUI && global.PlannerUI.reloadUser) {
         global.PlannerUI.reloadUser();
+      }
+      if (global.ScrapbookUI && global.ScrapbookUI.reloadUser) {
+        global.ScrapbookUI.reloadUser();
       }
       if (global.DashboardUI) {
         global.DashboardUI.renderAuthGate();
@@ -1007,7 +1016,7 @@
         state.neSubView = requestedNeSub;
       }
       state.view = view;
-      ['dashboard', 'planner', 'records', 'nameiang', 'alerts', 'profile'].forEach((v) => {
+      ['dashboard', 'planner', 'records', 'scrapbook', 'nameiang', 'alerts', 'profile'].forEach((v) => {
         const viewEl = document.getElementById(`view-${v}`);
         const tabEl = document.getElementById(`tab-view-${v}`);
         const navEl = document.getElementById(`nav-${v}`);
@@ -1017,6 +1026,7 @@
       });
       if (view === 'dashboard' && global.DashboardUI) global.DashboardUI.renderDashboard();
       if (view === 'records' && global.DashboardUI) global.DashboardUI.renderRecordsView();
+      if (view === 'scrapbook' && global.ScrapbookUI) global.ScrapbookUI.render();
       if (view === 'profile' && global.DashboardUI) global.DashboardUI.renderProfilePage();
       if (view === 'nameiang') {
         App.switchNamEiangSub(state.neSubView, { skipHistory: true });
@@ -1101,6 +1111,7 @@
       const res = await NE.Cloud.sync.pullAllForUser(cur.id);
       if (res.ok) {
         if (global.PlannerUI && global.PlannerUI.reloadUser) global.PlannerUI.reloadUser();
+        if (global.ScrapbookUI && global.ScrapbookUI.reloadUser) global.ScrapbookUI.reloadUser();
         state.alertPrefs = NE.Alerts.loadPrefs();
         renderAll();
         showToast('☁️ ซิงก์กับ Supabase สำเร็จ', 'อัปเดตข้อมูลล่าสุดจาก PostgreSQL แล้ว', '', 'tone-good');
@@ -1470,6 +1481,9 @@
       if (global.DashboardUI) {
         global.DashboardUI.closeRecordModal();
       }
+      if (global.ScrapbookUI) {
+        global.ScrapbookUI.closeEditModal();
+      }
       return;
     }
     const tag = (e.target && e.target.tagName) || '';
@@ -1479,7 +1493,7 @@
       App.goBack();
       return;
     }
-    if (state.view === 'alerts' || state.view === 'records' || state.view === 'profile') return;
+    if (state.view === 'alerts' || state.view === 'records' || state.view === 'profile' || state.view === 'scrapbook') return;
     if (e.key === 'ArrowLeft') App.stepDate(-1);
     if (e.key === 'ArrowRight') App.stepDate(1);
   });
@@ -1499,6 +1513,9 @@
     state.alertPrefs = NE.Alerts.loadPrefs();
     if (global.PlannerUI && global.PlannerUI.reloadUser) {
       global.PlannerUI.reloadUser();
+    }
+    if (global.ScrapbookUI && global.ScrapbookUI.reloadUser) {
+      global.ScrapbookUI.reloadUser();
     }
     if (global.DashboardUI) {
       global.DashboardUI.renderAuthGate();
